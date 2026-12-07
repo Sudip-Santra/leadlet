@@ -106,8 +106,8 @@ the privacy policy.
 
 ## Privacy Policy
 
-**Privacy Policy URL**: _not yet hosted._ Source: [docs/privacy-policy.md](docs/privacy-policy.md).
-Publish it at a stable public URL and check the link loads before you submit.
+**Privacy Policy URL**: https://github.com/Sudip-Santra/leadlet/blob/main/docs/privacy-policy.md
+(source: [docs/privacy-policy.md](docs/privacy-policy.md); keep the repository public and the file at this path).
 
 ## Distribution
 
