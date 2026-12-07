@@ -54,19 +54,24 @@ English
 | Asset | Dimensions | Status | Filename |
 |-------|-----------|--------|----------|
 | Store Icon | 128×128 PNG | ✅ Ready | `public/icon/128.png` |
-| Screenshot 1 | 1280×800 | ⬜ Not created | |
-| Screenshot 2 | 1280×800 | ⬜ Not created | |
-| Screenshot 3 | 1280×800 | ⬜ Not created | |
-| Small Promo Tile | 440×280 | ⬜ Not created | |
+| Screenshot 1 | 1280×800 | ✅ Ready | `store-assets/screenshot-1-capture.png` |
+| Screenshot 2 | 1280×800 | ✅ Ready | `store-assets/screenshot-2-dashboard.png` |
+| Screenshot 3 | 1280×800 | ✅ Ready | `store-assets/screenshot-3-edit-dark.png` |
+| Screenshot 4 | 1280×800 | ✅ Ready | `store-assets/screenshot-4-settings.png` |
+| Small Promo Tile | 440×280 | ✅ Ready | `store-assets/promo-small-440x280.png` |
 
 ### Screenshot Notes
-1. The popup open on a business website, with the found name, phones, emails and social profiles.
+1. The popup open on a business website, with the name, phones, emails and social profiles it found.
 2. The dashboard with a page of leads, statuses visible, light mode.
-3. The dashboard in dark mode with the Add lead sheet open.
-4. Settings: export, backup and restore.
+3. Dark mode, editing a lead in the side sheet.
+4. Settings: storage, export, backup, restore and clear all.
 
-Use made-up businesses on a local test site. Don't show real people's contact details or other
-companies' trademarks.
+All are rendered from the production build by `pnpm build && pnpm store:screenshots`
+(`tests/store/screenshots.spec.ts`). Re-run it whenever the UI changes. Every business is made up
+(`.example` domains, UK drama-range phone numbers 020 7946 0xxx). The demo website is
+`store-assets/demo-site.html`. Screenshot 1 is a composite: Chrome automation can't open the real
+toolbar popup, so the real popup page (fed a real scan of the demo site) is placed where Chrome
+shows it.
 
 ## Permissions Justification
 

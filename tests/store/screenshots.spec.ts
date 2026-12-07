@@ -1,0 +1,174 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import type { Page } from '@playwright/test';
+import { expect, test } from '../e2e/fixtures';
+
+/**
+ * Chrome Web Store screenshots (1280×800) and the small promo tile (440×280), rendered from the
+ * production build with made-up businesses. `pnpm build && pnpm store:screenshots` -> store-assets/.
+ * Every business here is fictional: .example domains, phone numbers from the UK drama range.
+ */
+
+const OUT = path.resolve('store-assets');
+const SITE = 'https://larkfield-interiors.example';
+const W = 1280;
+const H = 800;
+
+test.describe.configure({ mode: 'serial' });
+
+type Status = 0 | 1 | 2 | 3 | 4 | 5;
+const DEMO: [name: string, host: string, industry: string, status: Status, socials: Record<string, string[]>][] = [
+  ['Larkfield Interiors', 'larkfield-interiors.example', 'interior_design', 3, { instagram: ['https://www.instagram.com/larkfieldinteriors'], pinterest: ['https://www.pinterest.com/larkfieldinteriors'], linkedin: ['https://www.linkedin.com/company/larkfield-interiors'] }],
+  ['Brightwell Dental Care', 'brightwell-dental.example', 'healthcare', 1, { facebook: ['https://www.facebook.com/brightwelldental'] }],
+  ['Oak & Ember Bakery', 'oakandember.example', 'food_beverage', 0, { instagram: ['https://www.instagram.com/oakandember'], tiktok: ['https://www.tiktok.com/@oakandember'] }],
+  ['Harbour Point Architects', 'harbourpoint.example', 'architecture', 2, { linkedin: ['https://www.linkedin.com/company/harbour-point'] }],
+  ['Meridian Physio Clinic', 'meridianphysio.example', 'healthcare', 4, { instagram: ['https://www.instagram.com/meridianphysio'] }],
+  ['Copperleaf Salon', 'copperleafsalon.example', 'beauty_wellness', 0, { instagram: ['https://www.instagram.com/copperleafsalon'], facebook: ['https://www.facebook.com/copperleafsalon'] }],
+  ['Northgate Freight', 'northgatefreight.example', 'logistics', 5, { linkedin: ['https://www.linkedin.com/company/northgate-freight'] }],
+  ['Fernhill Montessori', 'fernhill-montessori.example', 'education', 1, { facebook: ['https://www.facebook.com/fernhillmontessori'] }],
+  ['Bluebell House Hotel', 'bluebellhouse.example', 'hospitality', 3, { instagram: ['https://www.instagram.com/bluebellhouse'], youtube: ['https://www.youtube.com/@bluebellhouse'] }],
+  ['Kestrel Joinery', 'kestreljoinery.example', 'construction', 0, {}],
+  ['Saltmarsh Coffee Roasters', 'saltmarshcoffee.example', 'food_beverage', 2, { instagram: ['https://www.instagram.com/saltmarshcoffee'] }],
+  ['Willowbrook Estates', 'willowbrook-estates.example', 'real_estate', 1, { facebook: ['https://www.facebook.com/willowbrookestates'] }],
+  ['Atlas Strength Studio', 'atlasstrength.example', 'beauty_wellness', 0, { instagram: ['https://www.instagram.com/atlasstrength'] }],
+  ['Pinecrest Accounting', 'pinecrest-accounting.example', 'professional_services', 4, { linkedin: ['https://www.linkedin.com/company/pinecrest-accounting'] }],
+];
+
+async function seed(page: Page) {
+  const day = 86_400_000;
+  const now = Date.now();
+  const leads = DEMO.map(([name, host, industry, status, socials], i) => {
+    const local = String(200 + i * 23).padStart(4, '0');
+    const user = ['hello', 'info', 'contact', 'studio'][i % 4];
+    // The first lead is the demo site from screenshot 1, with the details its scan found.
+    const phones = i === 0 ? ['+442079460123', '+442079460456'] : i % 5 === 3 ? [`+44 20 7946 ${local}`, `+44 20 7946 ${String(Number(local) + 1).padStart(4, '0')}`] : [`+44 20 7946 ${local}`];
+    const emails = i === 0 ? [`hello@${host}`, `projects@${host}`] : [`${user}@${host}`];
+    return {
+      name,
+      nameLower: name.toLowerCase(),
+      website: `https://${host}`,
+      siteKey: host,
+      phones,
+      emails,
+      ...(Object.keys(socials).length ? { socials } : {}),
+      industry,
+      status,
+      createdAt: now - i * day * 1.6,
+      updatedAt: now - i * day * 1.2,
+    };
+  });
+  await page.evaluate(async (rows) => {
+    await new Promise<void>((resolve, reject) => {
+      const open = indexedDB.open('Leadlet');
+      open.onerror = () => reject(open.error ?? new Error('open failed'));
+      open.onsuccess = () => {
+        const tx = open.result.transaction('leads', 'readwrite');
+        for (const row of rows) tx.objectStore('leads').add(row);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error ?? new Error('write failed'));
+      };
+    });
+  }, leads);
+}
+
+async function setTheme(page: Page, mode: 'light' | 'dark') {
+  await page.evaluate((m) => localStorage.setItem('leadlet:theme', JSON.stringify({ accent: '#2563eb', mode: m })), mode);
+  await page.reload();
+}
+
+const dataUrl = (png: Buffer) => `data:image/png;base64,${png.toString('base64')}`;
+
+test('1 · capture popup on a business website', async ({ context, extensionId }) => {
+  // The demo site, and a real scan of it by the built extractor.
+  const site = await context.newPage();
+  await site.setViewportSize({ width: W, height: H });
+  await site.route(`${SITE}/**`, (route) =>
+    route.fulfill({ contentType: 'text/html; charset=utf-8', body: readFileSync(path.join(OUT, 'demo-site.html'), 'utf8') }),
+  );
+  await site.goto(`${SITE}/`);
+  const background = await site.screenshot();
+  await site.addScriptTag({ path: path.resolve('.output/chrome-mv3/extractor.js') });
+  const raw = await site.evaluate(() =>
+    (globalThis as unknown as Record<string, (m: string, u: string[]) => Promise<unknown>>).__leadletScan!('page', []),
+  );
+
+  // The real popup, with the browser APIs answering as they would on that tab.
+  const popup = await context.newPage();
+  await popup.setViewportSize({ width: 400, height: 580 });
+  await popup.addInitScript(
+    ({ url, result }) => {
+      localStorage.setItem('leadlet:theme', JSON.stringify({ accent: '#2563eb', mode: 'light' }));
+      const c = (globalThis as unknown as { chrome: { tabs: { query: unknown }; scripting: { executeScript: unknown } } }).chrome;
+      c.tabs.query = () => Promise.resolve([{ id: 1, url }]);
+      c.scripting.executeScript = (opts: { files?: string[] }) => Promise.resolve(opts.files ? [] : [{ result }]);
+    },
+    { url: `${SITE}/`, result: raw },
+  );
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await expect(popup.getByText(/\d+ found/)).toBeVisible();
+  await popup.mouse.move(0, 0);
+  const popupPng = await popup.screenshot();
+
+  // Composite: the site, with the popup where Chrome shows it (under the toolbar, top right).
+  const canvas = await context.newPage();
+  await canvas.setViewportSize({ width: W, height: H });
+  await canvas.setContent(`
+    <body style="margin:0;width:${W}px;height:${H}px;overflow:hidden;position:relative">
+      <img src="${dataUrl(background)}" style="position:absolute;inset:0;filter:brightness(.97)">
+      <img src="${dataUrl(popupPng)}" style="position:absolute;top:10px;right:24px;width:400px;
+        border:1px solid rgba(0,0,0,.12);border-radius:2px;box-shadow:0 18px 50px rgba(0,0,0,.22),0 2px 8px rgba(0,0,0,.08)">
+    </body>`);
+  await canvas.screenshot({ path: path.join(OUT, 'screenshot-1-capture.png') });
+});
+
+test('2 · dashboard, light', async ({ dashboard }) => {
+  await dashboard.setViewportSize({ width: W, height: H });
+  await seed(dashboard);
+  await setTheme(dashboard, 'light');
+  await expect(dashboard.getByText('Larkfield Interiors')).toBeVisible();
+  await dashboard.mouse.move(0, 0);
+  await dashboard.screenshot({ path: path.join(OUT, 'screenshot-2-dashboard.png') });
+});
+
+test('3 · editing a lead, dark', async ({ dashboard }) => {
+  await dashboard.setViewportSize({ width: W, height: H });
+  await seed(dashboard);
+  await setTheme(dashboard, 'dark');
+  await dashboard.getByRole('button', { name: 'Edit Larkfield Interiors' }).click();
+  await expect(dashboard.getByRole('dialog', { name: 'Edit lead' })).toBeVisible();
+  await dashboard.waitForTimeout(400); // let the sheet finish sliding in
+  await dashboard.screenshot({ path: path.join(OUT, 'screenshot-3-edit-dark.png') });
+});
+
+test('4 · settings: export, backup and restore', async ({ dashboard }) => {
+  await dashboard.setViewportSize({ width: W, height: H });
+  await seed(dashboard);
+  await setTheme(dashboard, 'light');
+  await dashboard.goto(dashboard.url().replace(/#.*$/, '') + '#/settings');
+  await expect(dashboard.getByRole('button', { name: /Download CSV/ })).toBeVisible();
+  // Bring the Data section to the top; that's what this screenshot is about.
+  await dashboard.getByText('Data', { exact: true }).evaluate((el) => {
+    const top = el.getBoundingClientRect().top + window.scrollY - 92;
+    const scroller = document.scrollingElement ?? document.documentElement;
+    scroller.scrollTo({ top, behavior: 'instant' });
+  });
+  await dashboard.mouse.move(0, 0);
+  await dashboard.screenshot({ path: path.join(OUT, 'screenshot-4-settings.png') });
+});
+
+test('promo tile 440×280', async ({ context }) => {
+  const icon = readFileSync(path.resolve('assets/brand/leadlet-icon.svg'), 'utf8');
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 440, height: 280 });
+  await page.setContent(`
+    <body style="margin:0;width:440px;height:280px;background:#2563eb;color:#fff;font-family:system-ui,sans-serif;
+      display:flex;flex-direction:column;justify-content:center;padding:0 40px;box-sizing:border-box">
+      <div style="display:flex;align-items:center;gap:14px">
+        <div style="width:56px;height:56px;border-radius:2px;overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.35)">${icon.replace('<svg', '<svg width="56" height="56"')}</div>
+        <div style="font-size:34px;font-weight:700;letter-spacing:-.01em">Leadlet</div>
+      </div>
+      <div style="margin-top:18px;font-size:19px;font-weight:600;line-height:1.3">Save business contacts<br>from any website in one click.</div>
+      <div style="margin-top:10px;font-size:13.5px;opacity:.85">Stored only in your browser. No account needed.</div>
+    </body>`);
+  await page.screenshot({ path: path.join(OUT, 'promo-small-440x280.png') });
+});
