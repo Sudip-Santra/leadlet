@@ -107,8 +107,7 @@ the privacy policy.
 ## Privacy Policy
 
 **Privacy Policy URL**: _not yet hosted._ Source: [docs/privacy-policy.md](docs/privacy-policy.md).
-Fill in the contact email, publish it at a stable public URL, and check the link loads before you
-submit.
+Publish it at a stable public URL and check the link loads before you submit.
 
 ## Distribution
 
@@ -118,8 +117,8 @@ submit.
 ## Developer Info
 
 **Publisher Name**: _to fill in_
-**Contact Email**: _to fill in_ (shown publicly; must be monitored)
-**Support URL / Email**: _to fill in_
+**Contact Email**: work.sudip16@gmail.com (shown publicly; must be monitored)
+**Support URL / Email**: work.sudip16@gmail.com
 **Homepage URL**: _optional_
 
 ## Version History

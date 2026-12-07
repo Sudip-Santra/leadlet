@@ -72,4 +72,4 @@ new version of the extension is published.
 
 ## Contact
 
-Questions about this policy: [CONTACT EMAIL]
+Questions about this policy: [work.sudip16@gmail.com](mailto:work.sudip16@gmail.com)
