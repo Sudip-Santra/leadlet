@@ -2,6 +2,7 @@ import Dexie from 'dexie';
 import { db as defaultDb, type LeadletDB } from '@/lib/db';
 import { LeadStatus, STATUS_ORDER } from '@/constants/statuses';
 import { normalizeWebsite } from '@/lib/urls';
+import type { RestoreRecord } from '@/features/export/backup';
 import type { Lead, LeadInput, LeadPage, LeadQuery } from './types';
 import { assertStorable, LeadValidationError, normalizeLeadInput } from './validation';
 
@@ -147,40 +148,128 @@ export function createLeadRepository(database: LeadletDB = defaultDb) {
     /** One page of leads using indexed queries; never loads the whole table. */
     list(query: LeadQuery): Promise<LeadPage> {
       return run(async () => {
-        const { status, industry, sort } = query;
-        const search = query.search?.trim().toLowerCase() ?? '';
-
-        let coll: Dexie.Collection<Lead, number>;
-        if (sort === 'name') {
-          coll = table.orderBy('nameLower');
-        } else if (status !== undefined) {
-          coll = table.where('[status+createdAt]').between([status, Dexie.minKey], [status, Dexie.maxKey]);
-        } else if (industry !== undefined) {
-          coll = table.where('[industry+createdAt]').between([industry, Dexie.minKey], [industry, Dexie.maxKey]);
-        } else {
-          coll = table.orderBy('createdAt');
-        }
-        if (sort === 'newest') coll = coll.reverse();
-
-        // Remaining filters the chosen index didn't cover.
-        const needStatus = status !== undefined && sort === 'name';
-        const needIndustry = industry !== undefined && (sort === 'name' || status !== undefined);
-        const digits = search.replace(/\D/g, '');
-        if (needStatus || needIndustry || search) {
-          coll = coll.filter(
-            (l) =>
-              (!needStatus || l.status === status) &&
-              (!needIndustry || l.industry === industry) &&
-              (!search || matchesSearch(l, search, digits)),
-          );
-        }
-
+        const coll = filteredCollection(table, query);
         const total = await coll.clone().count();
         const rows = await coll.offset(query.offset).limit(query.limit).toArray();
         return { rows, total };
       });
     },
+
+    /** Every lead matching the filters, in the chosen order; for export only (never held in UI state). */
+    exportLeads(filter: LeadFilter = { sort: 'oldest' }): Promise<Lead[]> {
+      return run(() => filteredCollection(table, filter).toArray());
+    },
+
+    /** Counts for the restore preview: which records are new, already saved, or newer than what is saved. */
+    previewRestore(records: readonly RestoreRecord[]): Promise<RestorePreview> {
+      return run(async () => {
+        const incoming = dedupeBySite(records);
+        const existing = await table.where('siteKey').anyOf(incoming.map((r) => r.siteKey)).toArray();
+        const bySite = new Map(existing.map((l) => [l.siteKey, l]));
+        let duplicates = 0;
+        let newer = 0;
+        for (const r of incoming) {
+          const current = bySite.get(r.siteKey);
+          if (!current) continue;
+          duplicates += 1;
+          if (r.updatedAt > current.updatedAt) newer += 1;
+        }
+        return { total: incoming.length, fresh: incoming.length - duplicates, duplicates, newer, inFileDuplicates: records.length - incoming.length };
+      });
+    },
+
+    /**
+     * Restores a validated backup in a single transaction: any failure rolls everything back.
+     * Restored records keep the file's timestamps so "replace if newer" stays meaningful.
+     */
+    restore(records: readonly RestoreRecord[], mode: RestoreMode): Promise<RestoreResult> {
+      return run(() =>
+        database.transaction('rw', table, async () => {
+          const incoming = dedupeBySite(records).map((r) => assertStorable({ ...r }));
+          const result: RestoreResult = { added: 0, replaced: 0, skipped: 0 };
+          if (mode === 'replace-all') {
+            await table.clear();
+            await table.bulkAdd(incoming);
+            result.added = incoming.length;
+            return result;
+          }
+          const existing = await table.where('siteKey').anyOf(incoming.map((r) => r.siteKey)).toArray();
+          const bySite = new Map(existing.map((l) => [l.siteKey, l]));
+          const toAdd: Lead[] = [];
+          const toPut: Lead[] = [];
+          for (const r of incoming) {
+            const current = bySite.get(r.siteKey);
+            if (!current) toAdd.push(r);
+            else if (mode === 'replace-newer' && r.updatedAt > current.updatedAt) toPut.push({ ...r, id: current.id });
+            else result.skipped += 1;
+          }
+          if (toAdd.length) await table.bulkAdd(toAdd);
+          if (toPut.length) await table.bulkPut(toPut);
+          result.added = toAdd.length;
+          result.replaced = toPut.length;
+          return result;
+        }),
+      );
+    },
   };
+}
+
+export type LeadFilter = Omit<LeadQuery, 'offset' | 'limit'>;
+export type RestoreMode = 'skip-existing' | 'replace-newer' | 'replace-all';
+export interface RestorePreview {
+  total: number;
+  fresh: number;
+  duplicates: number;
+  newer: number;
+  /** Records dropped because the file had the same site more than once (newest kept). */
+  inFileDuplicates: number;
+}
+export interface RestoreResult {
+  added: number;
+  replaced: number;
+  skipped: number;
+}
+
+/** A file may list the same site twice (e.g. http and https); keep the most recently updated one. */
+function dedupeBySite(records: readonly RestoreRecord[]): RestoreRecord[] {
+  const bySite = new Map<string, RestoreRecord>();
+  for (const r of records) {
+    const prev = bySite.get(r.siteKey);
+    if (!prev || r.updatedAt > prev.updatedAt) bySite.set(r.siteKey, r);
+  }
+  return [...bySite.values()];
+}
+
+/** Picks the narrowest index for the filters, then filters the rest in memory (CLAUDE.md, Dashboard). */
+function filteredCollection(table: LeadletDB['leads'], query: LeadFilter): Dexie.Collection<Lead, number> {
+  const { status, industry, sort } = query;
+  const search = query.search?.trim().toLowerCase() ?? '';
+
+  let coll: Dexie.Collection<Lead, number>;
+  if (sort === 'name') {
+    coll = table.orderBy('nameLower');
+  } else if (status !== undefined) {
+    coll = table.where('[status+createdAt]').between([status, Dexie.minKey], [status, Dexie.maxKey]);
+  } else if (industry !== undefined) {
+    coll = table.where('[industry+createdAt]').between([industry, Dexie.minKey], [industry, Dexie.maxKey]);
+  } else {
+    coll = table.orderBy('createdAt');
+  }
+  if (sort === 'newest') coll = coll.reverse();
+
+  // Remaining filters the chosen index didn't cover.
+  const needStatus = status !== undefined && sort === 'name';
+  const needIndustry = industry !== undefined && (sort === 'name' || status !== undefined);
+  const digits = search.replace(/\D/g, '');
+  if (needStatus || needIndustry || search) {
+    coll = coll.filter(
+      (l) =>
+        (!needStatus || l.status === status) &&
+        (!needIndustry || l.industry === industry) &&
+        (!search || matchesSearch(l, search, digits)),
+    );
+  }
+  return coll;
 }
 
 function matchesSearch(lead: Lead, q: string, digits: string): boolean {

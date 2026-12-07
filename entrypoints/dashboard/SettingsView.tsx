@@ -1,13 +1,14 @@
-import { Download, FileJson, Plus, Trash2, Upload } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { AccentPicker } from '@/components/theme/accent-picker';
-import { INDUSTRY_OPTIONS, STATUS_OPTIONS } from '@/components/leads/options';
-import { Combobox } from '@/components/ui/combobox';
-import { Select } from '@/components/ui/select';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { INDUSTRY_OPTIONS, STATUS_OPTIONS } from '@/components/leads/options';
+import { AccentPicker } from '@/components/theme/accent-picker';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Combobox } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { DataSection } from './DataSection';
+import { Row, Section } from './settings-layout';
 
 export function SettingsView() {
   return (
@@ -46,34 +47,7 @@ export function SettingsView() {
         </Row>
       </Section>
 
-      <Section
-        title="Data"
-        description="Leads are stored only in this browser profile. Uninstalling the extension or clearing browser data removes them — keep a backup."
-      >
-        <div className="flex flex-wrap gap-2 px-5 py-4">
-          <Button variant="outline" disabled>
-            <Download />
-            Download CSV
-          </Button>
-          <Button variant="outline" disabled>
-            <FileJson />
-            Back up (JSON)
-          </Button>
-          <Button variant="outline" disabled>
-            <Upload />
-            Restore backup
-          </Button>
-        </div>
-      </Section>
-
-      <Section title="Danger zone" description="Permanently delete every lead stored in this browser.">
-        <div className="px-5 py-4">
-          <Button variant="destructive" disabled>
-            <Trash2 />
-            Clear all data
-          </Button>
-        </div>
-      </Section>
+      <DataSection />
     </div>
   );
 }
@@ -93,27 +67,6 @@ function PreviewDropdowns() {
         placeholder="Industry"
         searchPlaceholder="Search industries…"
       />
-    </div>
-  );
-}
-
-function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
-  return (
-    <section className="rounded-card border bg-background">
-      <header className="border-b px-5 py-3.5">
-        <h2 className="text-[13px] font-semibold">{title}</h2>
-        <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
-      </header>
-      <div className="divide-y">{children}</div>
-    </section>
-  );
-}
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid gap-3 px-5 py-4 sm:grid-cols-[160px_1fr]">
-      <span className="pt-1.5 text-xs font-medium text-muted-foreground">{label}</span>
-      <div>{children}</div>
     </div>
   );
 }

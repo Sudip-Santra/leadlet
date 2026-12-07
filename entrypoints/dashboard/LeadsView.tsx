@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight, Download, Inbox, Pencil, Plus, Search, SearchX, Trash2, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Download, Inbox, Pencil, Plus, Search, SearchX, Trash2, X } from 'lucide-react';
+import * as Popover from '@radix-ui/react-popover';
 import { useEffect, useState, type ReactNode } from 'react';
 import { LeadSheet } from '@/components/leads/lead-sheet';
 import { INDUSTRY_OPTIONS, STATUS_OPTIONS, type StatusValue } from '@/components/leads/options';
@@ -7,11 +8,13 @@ import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
+import { menuItem, menuSurface } from '@/components/ui/menu';
 import { Select, type SelectOption } from '@/components/ui/select';
 import { INDUSTRIES, type IndustryKey } from '@/constants/industries';
 import type { LeadStatus } from '@/constants/statuses';
 import { describeError, useLeadCount, useLeadPage } from '@/features/leads/hooks';
-import { leadRepository } from '@/features/leads/repository';
+import { exportCsv } from '@/features/export/actions';
+import { leadRepository, type LeadFilter } from '@/features/leads/repository';
 import type { Lead, LeadSort } from '@/features/leads/types';
 import { SOCIAL_LABELS, SOCIAL_PLATFORMS } from '@/lib/socials';
 import { displayHost, isSafeHttpUrl } from '@/lib/urls';
@@ -88,6 +91,12 @@ export function LeadsView() {
   }, [pageIndex, pageCount]);
 
   const filtered = Boolean(search || statusFilter || industryFilter);
+  const currentFilter: LeadFilter = {
+    status: statusFilter === '' ? undefined : (Number(statusFilter) as LeadStatus),
+    industry: industryFilter || undefined,
+    search: search || undefined,
+    sort,
+  };
   const clearFilters = () => {
     setSearchText('');
     setStatusFilter('');
@@ -114,10 +123,14 @@ export function LeadsView() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" disabled title="Export arrives in a later step">
-            <Download />
-            Export
-          </Button>
+          <ExportMenu
+            disabled={!total}
+            filtered={filtered}
+            filter={currentFilter}
+            total={total ?? 0}
+            shown={page?.total ?? 0}
+            onError={(msg) => setError(msg)}
+          />
           <Button onClick={() => setSheet({ open: true })}>
             <Plus />
             Add lead
@@ -402,6 +415,56 @@ function Pagination({
         </div>
       ) : null}
     </div>
+  );
+}
+
+const exportItem = 'pr-2.5 hover:bg-muted focus-visible:bg-muted disabled:pointer-events-none disabled:opacity-50';
+
+/** Export: all leads, or (when filters are on) a choice between all and the current view. */
+function ExportMenu({
+  disabled,
+  filtered,
+  filter,
+  total,
+  shown,
+  onError,
+}: {
+  disabled: boolean;
+  filtered: boolean;
+  filter: LeadFilter;
+  total: number;
+  shown: number;
+  onError: (message: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const run = (f?: LeadFilter) => {
+    setOpen(false);
+    exportCsv(f).catch((err: unknown) => onError(describeError(err)));
+  };
+  const trigger = (
+    <Button variant="outline" disabled={disabled} onClick={filtered ? undefined : () => run()}>
+      <Download />
+      Export
+      {filtered ? <ChevronDown className="-mr-0.5 text-muted-foreground" /> : null}
+    </Button>
+  );
+  if (!filtered) return trigger;
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>{trigger}</Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content align="end" sideOffset={6} className={cn(menuSurface, 'w-56')}>
+          <button type="button" className={cn(menuItem, exportItem)} onClick={() => run()}>
+            All leads
+            <span className="ml-auto tabular-nums text-muted-foreground">{total}</span>
+          </button>
+          <button type="button" className={cn(menuItem, exportItem)} disabled={shown === 0} onClick={() => run(filter)}>
+            Current view
+            <span className="ml-auto tabular-nums text-muted-foreground">{shown}</span>
+          </button>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 
