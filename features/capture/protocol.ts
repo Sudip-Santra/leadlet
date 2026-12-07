@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { INDUSTRY_KEYS } from '@/constants/industries';
 import { SOCIAL_PLATFORMS } from '@/lib/socials';
-import { SCAN_LIMITS, type PageCandidates, type ScanMode } from './types';
+import { SCAN_LIMITS, type PageCandidates } from './types';
 
 /**
  * Contract between the popup and the injected extractor.
@@ -9,9 +9,7 @@ import { SCAN_LIMITS, type PageCandidates, type ScanMode } from './types';
  * Everything returned is re-validated here: the page is untrusted territory.
  */
 
-export const SCAN_GLOBAL = '__leadletScan';
-
-export type ScanFunction = (mode: ScanMode, urls: string[]) => Promise<RawScan>;
+export { SCAN_GLOBAL, type ScanFunction } from './inject';
 
 export interface RawPage extends PageCandidates {
   url: string;

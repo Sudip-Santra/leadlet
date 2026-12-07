@@ -41,6 +41,13 @@ popup (extension page)  --executeScript-->  injected extractor (active tab, isol
 features/leads/repository.ts  --Dexie-->  IndexedDB "Leadlet"  <--  dashboard (extension page)
 ```
 
+- **The popup opens fast and at a fixed size.**
+  - `main.tsx` paints the frame and the scanning skeleton (`Shell.tsx`) from a small first chunk.
+  - At the same time, `early.ts` finds the tab and starts the quick scan (`features/capture/inject.ts`).
+  - `App.tsx` and its heavy code (database, form, ranking) load in parallel and then take over.
+  - Keep `Shell.tsx`, `early.ts` and `inject.ts` free of Dexie, Valibot and the form.
+  - Don't use React `lazy`/Suspense for this swap, because React delays the reveal by ~300 ms.
+  - Supported pages render at 580px tall and scroll inside, so the popup never resizes.
 - **The popup coordinates scans.** If the popup closes, the scan is dropped; that's acceptable. The background service worker does almost nothing in MVP, so don't move scan logic into it. It has no DOMParser and can be shut down at any moment.
 - **The injected extractor** is a self-contained bundled script, injected with `chrome.scripting.executeScript({ files })`. It must not depend on closures or imports from the popup. It returns plain, serializable candidate objects.
 - **The repository is the only code that touches Dexie.** UI code, the extractor and the export code call repository methods. Content scripts and injected code never touch the database.

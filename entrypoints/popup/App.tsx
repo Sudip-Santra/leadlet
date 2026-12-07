@@ -1,6 +1,5 @@
-import { CircleAlert, Globe, LayoutDashboard, LoaderCircle, Plus, RotateCw, ScanSearch, ShieldOff } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Logo } from '@/components/brand/logo';
+import { CircleAlert, LayoutDashboard, LoaderCircle, Plus, RotateCw, ScanSearch, ShieldOff } from 'lucide-react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   canSaveDraft,
   draftToInput,
@@ -17,36 +16,24 @@ import type { ScanResult } from '@/features/capture/types';
 import { describeError, useLeadForWebsite } from '@/features/leads/hooks';
 import { DuplicateLeadError, leadRepository, LeadValidationError } from '@/features/leads/repository';
 import type { Lead } from '@/features/leads/types';
+import { earlyTab } from './early';
 import { ExistingLead } from './ExistingLead';
+import { CaptureShell, openDashboard, PopupFrame, ScanningBadge, ScanningBody, SiteStrip } from './Shell';
 
 type TabInfo =
   | { kind: 'loading' }
-  | { kind: 'supported'; tabId: number; host: string; origin: string }
+  | { kind: 'supported'; tabId: number; host: string; origin: string; session: ScanSession }
   | { kind: 'unsupported' };
-
-/** Opens the dashboard, optionally straight into one lead's edit sheet. */
-function openDashboard(leadId?: number) {
-  const hash = leadId === undefined ? '' : `#/?lead=${leadId}`;
-  void browser.tabs.create({ url: browser.runtime.getURL(`/dashboard.html${hash}`) });
-  window.close();
-}
 
 function useActiveTab(): TabInfo {
   const [info, setInfo] = useState<TabInfo>({ kind: 'loading' });
   useEffect(() => {
-    void browser.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
-      try {
-        const url = new URL(tab?.url ?? '');
-        const webPage = url.protocol === 'https:' || url.protocol === 'http:';
-        const store = url.hostname === 'chromewebstore.google.com' || url.hostname === 'chrome.google.com';
-        setInfo(
-          webPage && !store && tab?.id !== undefined
-            ? { kind: 'supported', tabId: tab.id, host: url.hostname, origin: url.origin }
-            : { kind: 'unsupported' },
-        );
-      } catch {
-        setInfo({ kind: 'unsupported' });
-      }
+    // The tab lookup and the quick scan started in early.ts while this chunk was loading.
+    void earlyTab.then((tab) => {
+      if (tab.kind === 'unsupported') return setInfo(tab);
+      const session = new ScanSession(tab.tabId, tab.origin, tab.started);
+      void session.firstScan();
+      setInfo({ kind: 'supported', tabId: tab.tabId, host: tab.host, origin: tab.origin, session });
     });
   }, []);
   return info;
@@ -56,25 +43,9 @@ export function App() {
   const tab = useActiveTab();
 
   return (
-    <div className="flex max-h-[600px] w-[400px] flex-col bg-background">
-      <header className="flex h-11 shrink-0 items-center justify-between border-b px-4">
-        <Logo />
-        <Button variant="ghost" size="sm" title="Open dashboard" onClick={() => openDashboard()} className="-mr-1.5 text-muted-foreground hover:text-foreground">
-          <LayoutDashboard />
-          Dashboard
-        </Button>
-      </header>
-
-      {tab.kind === 'unsupported' ? <UnsupportedPage /> : tab.kind === 'supported' ? <Capture tab={tab} /> : <Loading />}
-    </div>
-  );
-}
-
-function Loading() {
-  return (
-    <div className="flex h-40 items-center justify-center text-muted-foreground">
-      <LoaderCircle className="size-4 animate-spin" aria-label="Loading" />
-    </div>
+    <PopupFrame compact={tab.kind === 'unsupported'}>
+      {tab.kind === 'unsupported' ? <UnsupportedPage /> : tab.kind === 'supported' ? <Capture tab={tab} /> : <CaptureShell />}
+    </PopupFrame>
   );
 }
 
@@ -106,16 +77,16 @@ function Capture({ tab }: { tab: SupportedTab }) {
 
   // After saving, follow the live record so status changes made here show at once.
   if (saved?.fresh) return <ExistingLead lead={existing ?? saved.lead} fresh onOpenLead={openDashboard} />;
-  if (existing === undefined) return <Loading />;
+  if (existing === undefined) return <CaptureShell host={tab.host} />;
   const known = existing ?? saved?.lead;
-  if (known) return <ExistingLead lead={known} fresh={false} tab={tab} onOpenLead={openDashboard} />;
+  if (known) return <ExistingLead lead={known} fresh={false} tab={{ host: tab.host, session: tab.session }} onOpenLead={openDashboard} />;
   return <CaptureForm tab={tab} onSaved={setSaved} />;
 }
 
 type ScanState = { phase: 'scanning' | 'deep' } | { phase: 'ready' } | { phase: 'failed'; message: string };
 
 function CaptureForm({ tab, onSaved }: { tab: SupportedTab; onSaved: (s: { lead: Lead; fresh: boolean }) => void }) {
-  const session = useRef<ScanSession | null>(null);
+  const { session } = tab;
   const [scan, setScan] = useState<ScanState>({ phase: 'scanning' });
   const [result, setResult] = useState<ScanResult | null>(null);
   const [draft, setDraft] = useState<LeadDraft>(() => emptyDraft(tab.origin));
@@ -129,21 +100,24 @@ function CaptureForm({ tab, onSaved }: { tab: SupportedTab; onSaved: (s: { lead:
     setScan({ phase: 'ready' });
   }, []);
 
-  // Callers set the 'scanning' phase; the first scan starts in it already.
-  const runPageScan = useCallback(async () => {
-    session.current ??= new ScanSession(tab.tabId, tab.origin);
+  const failed = useCallback(
+    () => setScan({ phase: 'failed', message: 'Couldn’t read this page. You can still fill in the details yourself.' }),
+    [],
+  );
+
+  const rescanPage = async () => {
+    setScan({ phase: 'scanning' });
     try {
-      apply(await session.current.scanPage());
+      apply(await session.scanPage());
     } catch {
-      setScan({ phase: 'failed', message: 'Couldn’t read this page. You can still fill in the details yourself.' });
+      failed();
     }
-  }, [apply, tab.origin, tab.tabId]);
+  };
 
   const runDeepScan = async () => {
-    if (!session.current) return;
     setScan({ phase: 'deep' });
     try {
-      apply(await session.current.scanDeeper());
+      apply(await session.scanDeeper());
     } catch {
       // Keep what the first scan found (CLAUDE.md: keep partial results).
       setScan({ phase: 'ready' });
@@ -151,10 +125,17 @@ function CaptureForm({ tab, onSaved }: { tab: SupportedTab; onSaved: (s: { lead:
     }
   };
 
-  // The toolbar click is the user action that starts the scan (PROJECT.md §3.1).
+  // Pick up the scan that started when the popup opened (see useActiveTab).
   useEffect(() => {
-    void runPageScan();
-  }, [runPageScan]);
+    let live = true;
+    session.firstScan().then(
+      (r) => live && apply(r),
+      () => live && failed(),
+    );
+    return () => {
+      live = false;
+    };
+  }, [apply, failed, session]);
 
   const save = async () => {
     setSaving(true);
@@ -179,9 +160,7 @@ function CaptureForm({ tab, onSaved }: { tab: SupportedTab; onSaved: (s: { lead:
 
   return (
     <>
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b bg-surface px-4">
-        <Globe className="size-3.5 text-muted-foreground" />
-        <span className="min-w-0 flex-1 truncate text-xs font-medium">{tab.host}</span>
+      <SiteStrip host={tab.host}>
         <ScanBadge scan={scan} result={result} />
         <Button
           variant="ghost"
@@ -189,16 +168,17 @@ function CaptureForm({ tab, onSaved }: { tab: SupportedTab; onSaved: (s: { lead:
           aria-label="Rescan this page"
           title="Rescan this page (keeps your edits)"
           disabled={busy}
-          onClick={() => {
-            setScan({ phase: 'scanning' });
-            void runPageScan();
-          }}
+          onClick={() => void rescanPage()}
           className="-mr-1.5 text-muted-foreground"
         >
           <RotateCw />
         </Button>
-      </div>
+      </SiteStrip>
 
+      {/* Until the first results arrive, the same skeleton the popup opened with. */}
+      {scan.phase === 'scanning' && !result ? (
+        <ScanningBody host={tab.host} />
+      ) : (
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3.5">
         {scan.phase === 'failed' ? <Notice tone="error">{scan.message}</Notice> : null}
         {canDeepScan && missingContact ? (
@@ -223,6 +203,7 @@ function CaptureForm({ tab, onSaved }: { tab: SupportedTab; onSaved: (s: { lead:
           </p>
         ) : null}
       </div>
+      )}
 
       <footer className="flex h-12 shrink-0 items-center justify-between gap-2 border-t bg-background px-4">
         <Button
@@ -251,14 +232,7 @@ function CaptureForm({ tab, onSaved }: { tab: SupportedTab; onSaved: (s: { lead:
 }
 
 function ScanBadge({ scan, result }: { scan: ScanState; result: ScanResult | null }) {
-  if (scan.phase === 'scanning' || scan.phase === 'deep') {
-    return (
-      <Badge variant="neutral" aria-live="polite">
-        <LoaderCircle className="size-3 animate-spin" />
-        Scanning
-      </Badge>
-    );
-  }
+  if (scan.phase === 'scanning' || scan.phase === 'deep') return <ScanningBadge />;
   if (scan.phase === 'failed' || !result) return <Badge variant="outline">Manual entry</Badge>;
   const found = [result.phones.length, result.emails.length, result.socials.length].reduce((a, b) => a + b, 0);
   return <Badge variant="accent">{found ? `${found} found` : 'New lead'}</Badge>;

@@ -7,7 +7,7 @@ import { Select } from '@/components/ui/select';
 import { INDUSTRIES } from '@/constants/industries';
 import type { LeadStatus } from '@/constants/statuses';
 import { mergePicked, proposalSize, proposeUpdates, type LeadProposal } from '@/features/capture/compare';
-import { ScanSession } from '@/features/capture/scan-coordinator';
+import type { ScanSession } from '@/features/capture/scan-coordinator';
 import { describeError } from '@/features/leads/hooks';
 import { leadRepository } from '@/features/leads/repository';
 import type { Lead } from '@/features/leads/types';
@@ -37,10 +37,11 @@ export function ExistingLead({
 }: {
   lead: Lead;
   fresh: boolean;
-  tab?: { tabId: number; origin: string; host: string };
+  tab?: { host: string; session: ScanSession };
   onOpenLead: (id: number | undefined) => void;
 }) {
-  const session = useRef<ScanSession | null>(null);
+  // The popup scanned the page when it opened; the first Rescan shows that result straight away.
+  const usedFirstScan = useRef(false);
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
@@ -57,11 +58,16 @@ export function ExistingLead({
 
   const rescan = async (deeper: boolean) => {
     if (!tab) return;
-    session.current ??= new ScanSession(tab.tabId, tab.origin);
+    const { session } = tab;
     setError(null);
     setPhase({ kind: deeper ? 'deep' : 'scanning' });
     try {
-      const result = deeper ? await session.current.scanDeeper() : await session.current.scanPage();
+      let result;
+      if (deeper) result = await session.scanDeeper();
+      else if (!usedFirstScan.current) {
+        usedFirstScan.current = true;
+        result = await session.firstScan();
+      } else result = await session.scanPage();
       showProposal(proposeUpdates(lead, result), result.suggestedPages.length > 0);
     } catch {
       setPhase({ kind: 'failed', message: 'Couldn’t read this page.' });

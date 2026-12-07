@@ -1,5 +1,6 @@
 import { normalizeWebsite } from '@/lib/urls';
-import { parseRawScan, SCAN_GLOBAL, type RawPage, type ScanFunction } from './protocol';
+import { injectScan } from './inject';
+import { parseRawScan, type RawPage } from './protocol';
 import { rankCandidates } from './rank';
 import type { ScanMode, ScanResult } from './types';
 
@@ -10,17 +11,14 @@ import type { ScanMode, ScanResult } from './types';
 
 export class ScanError extends Error {}
 
-async function inject(tabId: number, mode: ScanMode, urls: string[], origin: string) {
-  await browser.scripting.executeScript({ target: { tabId }, files: ['/extractor.js'] });
-  const [frame] = await browser.scripting.executeScript({
-    target: { tabId },
-    // Serialized into the page; may only use its arguments and the global the extractor defined.
-    func: (name: string, m: ScanMode, u: string[]) => (globalThis as unknown as Record<string, ScanFunction>)[name]?.(m, u),
-    args: [SCAN_GLOBAL, mode, urls],
-  });
-  const raw = parseRawScan(frame?.result, origin);
+function check(result: unknown, origin: string) {
+  const raw = parseRawScan(result, origin);
   if (!raw) throw new ScanError('The page returned an unexpected result.');
   return raw;
+}
+
+async function inject(tabId: number, mode: ScanMode, urls: string[], origin: string) {
+  return check(await injectScan(tabId, mode, urls), origin);
 }
 
 /** Accumulates pages across the quick scan and the optional deeper scan. */
@@ -30,9 +28,11 @@ export class ScanSession {
   private suggested: string[] = [];
   readonly siteKey: string;
 
+  /** `started`: a quick page scan already injected (see popup/early.ts); it becomes firstScan(). */
   constructor(
     private readonly tabId: number,
     private readonly origin: string,
+    private readonly started?: Promise<unknown>,
   ) {
     this.siteKey = normalizeWebsite(origin)?.siteKey ?? new URL(origin).hostname;
   }
@@ -41,8 +41,27 @@ export class ScanSession {
     return this.suggested;
   }
 
+  private first?: Promise<ScanResult>;
+
+  /**
+   * The quick scan started as soon as the popup knows its tab, in parallel with the saved-lead
+   * lookup. Every caller shares that one scan; use scanPage() for a fresh one.
+   */
+  firstScan(): Promise<ScanResult> {
+    if (!this.first) {
+      const { started } = this;
+      this.first = started ? started.then((result) => this.applyPage(check(result, this.origin))) : this.scanPage();
+      // Nobody may wait on it (e.g. the site is already saved); don't report that as unhandled.
+      this.first.catch(() => undefined);
+    }
+    return this.first;
+  }
+
   async scanPage(): Promise<ScanResult> {
-    const raw = await inject(this.tabId, 'page', [], this.origin);
+    return this.applyPage(await inject(this.tabId, 'page', [], this.origin));
+  }
+
+  private applyPage(raw: { pages: RawPage[]; suggestedPages: string[] }): ScanResult {
     this.pages = raw.pages;
     this.suggested = raw.suggestedPages;
     this.warnings = [];
