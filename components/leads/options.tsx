@@ -7,7 +7,7 @@ import { StatusDot } from './status-badge';
 export type StatusValue = `${LeadStatus}`;
 
 export const STATUS_OPTIONS: SelectOption<StatusValue>[] = STATUS_ORDER.map((s) => ({
-  value: `${s}` as StatusValue,
+  value: `${s}`,
   label: STATUS_META[s].label,
   icon: <StatusDot status={s} />,
 }));

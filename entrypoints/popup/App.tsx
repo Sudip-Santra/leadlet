@@ -128,9 +128,9 @@ function CaptureForm({ tab, onSaved }: { tab: SupportedTab; onSaved: (s: { lead:
     setScan({ phase: 'ready' });
   }, []);
 
+  // Callers set the 'scanning' phase; the first scan starts in it already.
   const runPageScan = useCallback(async () => {
     session.current ??= new ScanSession(tab.tabId, tab.origin);
-    setScan({ phase: 'scanning' });
     try {
       apply(await session.current.scanPage());
     } catch {
@@ -188,7 +188,10 @@ function CaptureForm({ tab, onSaved }: { tab: SupportedTab; onSaved: (s: { lead:
           aria-label="Rescan this page"
           title="Rescan this page (keeps your edits)"
           disabled={busy}
-          onClick={() => void runPageScan()}
+          onClick={() => {
+            setScan({ phase: 'scanning' });
+            void runPageScan();
+          }}
           className="-mr-1.5 text-muted-foreground"
         >
           <RotateCw />

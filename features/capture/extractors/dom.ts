@@ -27,7 +27,7 @@ export function textOf(root: Element | null | undefined): string {
   }
   return parts
     .join(' ')
-    .replace(/[ \t ]+/g, ' ')
+    .replace(/[^\S\n]+/g, ' ')
     .replace(/\s*\n\s*/g, '\n')
     .slice(0, MAX_TEXT);
 }

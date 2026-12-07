@@ -5,7 +5,7 @@ import type { LdOrganization } from './jsonld';
 /** Business-name candidates (PROJECT.md §9.2), best first. The hostname is the last, editable fallback. */
 
 const GENERIC = /^(?:home(?:page)?|welcome|index|official (?:site|website)|main page|contact(?: us)?|about(?: us)?|untitled|default|page not found|404)$/i;
-const TITLE_SEPARATORS = /\s+[|–—•·:»\-]\s+/;
+const TITLE_SEPARATORS = /\s+[|–—•·:»-]\s+/;
 
 function cleanName(raw: string | undefined | null): string | undefined {
   if (!raw) return undefined;

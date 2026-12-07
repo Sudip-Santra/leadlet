@@ -55,8 +55,13 @@ export function LeadsView() {
   const [deleting, setDeleting] = useState<Lead | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Any filter change goes back to the first page.
-  useEffect(() => setPageIndex(0), [search, statusFilter, industryFilter, sort]);
+  // Any filter change goes back to the first page (adjusted during render, not in an effect).
+  const filterKey = `${search}|${statusFilter}|${industryFilter}|${sort}`;
+  const [pagedFor, setPagedFor] = useState(filterKey);
+  if (pagedFor !== filterKey) {
+    setPagedFor(filterKey);
+    setPageIndex(0);
+  }
 
   // Deep link from the popup's "View lead": #/?lead=<id> opens that lead's edit sheet.
   useEffect(() => {
@@ -75,7 +80,7 @@ export function LeadsView() {
   }, []);
 
   const total = useLeadCount();
-  const page = useLeadPage({
+  const { rows, total: matching } = useLeadPage({
     status: statusFilter === '' ? undefined : (Number(statusFilter) as LeadStatus),
     industry: industryFilter || undefined,
     search: search || undefined,
@@ -85,10 +90,8 @@ export function LeadsView() {
   });
 
   // After deletes, don't strand the user on an empty page past the end.
-  const pageCount = page ? Math.max(1, Math.ceil(page.total / PAGE_SIZE)) : 1;
-  useEffect(() => {
-    if (pageIndex > pageCount - 1) setPageIndex(pageCount - 1);
-  }, [pageIndex, pageCount]);
+  const pageCount = matching === undefined ? 1 : Math.max(1, Math.ceil(matching / PAGE_SIZE));
+  if (matching !== undefined && pageIndex > pageCount - 1) setPageIndex(pageCount - 1);
 
   const filtered = Boolean(search || statusFilter || industryFilter);
   const currentFilter: LeadFilter = {
@@ -128,7 +131,7 @@ export function LeadsView() {
             filtered={filtered}
             filter={currentFilter}
             total={total ?? 0}
-            shown={page?.total ?? 0}
+            shown={matching ?? 0}
             onError={(msg) => setError(msg)}
           />
           <Button onClick={() => setSheet({ open: true })}>
@@ -178,11 +181,12 @@ export function LeadsView() {
           <Select aria-label="Sort" className="ml-auto w-36" value={sort} onValueChange={setSort} options={SORT_OPTIONS} />
         </div>
 
-        {total === undefined ? (
-          <div className="h-40" aria-busy="true" />
-        ) : total === 0 ? (
+        {/* Rows don't wait for the counts; whichever arrives first decides the empty state. */}
+        {total === 0 || (!filtered && pageIndex === 0 && rows?.length === 0) ? (
           <EmptyState />
-        ) : page && page.total === 0 && filtered ? (
+        ) : rows === undefined ? (
+          <div className="h-40" aria-busy="true" />
+        ) : filtered && (matching === 0 || (matching === undefined && rows.length === 0 && pageIndex === 0)) ? (
           <NoResults onClear={clearFilters} />
         ) : (
           <>
@@ -202,7 +206,7 @@ export function LeadsView() {
                   </tr>
                 </thead>
                 <tbody>
-                  {page?.rows.map((lead) => (
+                  {rows?.map((lead) => (
                     <LeadRow
                       key={lead.id}
                       lead={lead}
@@ -214,12 +218,12 @@ export function LeadsView() {
                 </tbody>
               </table>
             </div>
-            {page && page.total > 0 ? (
+            {rows && matching ? (
               <Pagination
                 pageIndex={pageIndex}
                 pageCount={pageCount}
-                total={page.total}
-                shown={page.rows.length}
+                total={matching}
+                shown={rows.length}
                 onPage={setPageIndex}
               />
             ) : null}

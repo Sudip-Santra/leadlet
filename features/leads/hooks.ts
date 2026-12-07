@@ -1,14 +1,25 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { DuplicateLeadError, LeadNotFoundError, leadRepository, LeadValidationError, StorageError } from './repository';
+import { DuplicateLeadError, isFiltered, LeadNotFoundError, leadRepository, LeadValidationError, StorageError } from './repository';
 import type { Lead, LeadPage, LeadQuery } from './types';
 
-/** Reactive page of leads; re-runs when the table changes (in this or any other extension page). */
-export function useLeadPage(query: LeadQuery): LeadPage | undefined {
+/**
+ * Reactive page of leads; re-runs when the table changes (in this or any other extension page).
+ * Unfiltered, the rows come straight from the index and the total is the separate whole-store count,
+ * so rows render without waiting for a count (a linear scan in Chromium). Filtered, one pass gives
+ * both. Either value may be undefined while loading.
+ */
+export function useLeadPage(query: LeadQuery): Partial<LeadPage> {
   const { status, industry, search, sort, offset, limit } = query;
-  return useLiveQuery(
-    () => leadRepository.list({ status, industry, search, sort, offset, limit }),
-    [status, industry, search, sort, offset, limit],
+  const filtered = isFiltered(query);
+  const page = useLiveQuery(
+    async (): Promise<Partial<LeadPage>> => {
+      const q = { status, industry, search, sort, offset, limit };
+      return filtered ? leadRepository.list(q) : { rows: await leadRepository.listRows(q) };
+    },
+    [filtered, status, industry, search, sort, offset, limit],
   );
+  const count = useLeadCount();
+  return { rows: page?.rows, total: filtered ? page?.total : count };
 }
 
 export function useLeadCount(): number | undefined {

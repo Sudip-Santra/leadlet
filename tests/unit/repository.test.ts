@@ -100,7 +100,7 @@ describe('create', () => {
     const results = await Promise.allSettled([repo.create(base), repo.create(base), repo.create(base)]);
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     for (const r of results.filter((r) => r.status === 'rejected')) {
-      expect((r as PromiseRejectedResult).reason).toBeInstanceOf(DuplicateLeadError);
+      expect(r.reason).toBeInstanceOf(DuplicateLeadError);
     }
     expect(await repo.count()).toBe(1);
   });
@@ -200,5 +200,26 @@ describe('list', () => {
     const page = await repo.list({ ...q, offset: 2, limit: 1 });
     expect(names(page)).toEqual(['alpha Studio']);
     expect(page.total).toBe(4);
+  });
+
+  it('searches across read batches, in index order, with exact totals', async () => {
+    // 2,500 leads span three 1,000-record scan batches; every 7th matches "seven".
+    await db.leads.bulkAdd(
+      Array.from({ length: 2500 }, (_, i) => {
+        const name = `${i % 7 === 0 ? 'Seven' : 'Other'} ${String(i).padStart(4, '0')}`;
+        return { name, nameLower: name.toLowerCase(), website: `https://s${i}.example`, siteKey: `s${i}.example`, status: i % 2 === 0 ? LeadStatus.NEW : LeadStatus.CONTACTED, createdAt: 10_000 + i, updatedAt: 10_000 + i };
+      }),
+    );
+    const all = await repo.list({ ...q, search: 'seven', limit: 3 });
+    expect(all.total).toBe(Math.ceil(2500 / 7));
+    expect(names(all)).toEqual(['Seven 2499', 'Seven 2492', 'Seven 2485']);
+
+    const deep = await repo.list({ ...q, search: 'seven', sort: 'oldest', offset: 300, limit: 2 });
+    expect(names(deep)).toEqual(['Seven 2100', 'Seven 2107']);
+
+    // Index range (status) plus search: every 14th lead.
+    const both = await repo.list({ ...q, search: 'seven', status: LeadStatus.NEW });
+    expect(both.total).toBe(Math.ceil(2500 / 14));
+    expect(names(both).slice(0, 2)).toEqual(['Seven 2492', 'Seven 2478']);
   });
 });

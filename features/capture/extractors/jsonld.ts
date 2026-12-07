@@ -114,7 +114,7 @@ export function parseJsonLdBlocks(texts: readonly string[], pageOrigin: string):
     const contactPoints = asArray(node.contactPoint).filter(isObject);
     const url = strings(node.url)[0];
     const id = typeof node['@id'] === 'string' ? node['@id'] : undefined;
-    let sameOrigin = false;
+    let sameOrigin: boolean;
     try {
       sameOrigin = url ? new URL(url, pageOrigin).origin === pageOrigin : false;
     } catch {

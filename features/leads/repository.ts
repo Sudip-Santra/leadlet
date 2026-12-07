@@ -72,6 +72,10 @@ export function createLeadRepository(database: LeadletDB = defaultDb) {
     }
   }
 
+  function listRows(query: LeadQuery): Promise<Lead[]> {
+    return run(() => filteredCollection(table, query).offset(query.offset).limit(query.limit).toArray());
+  }
+
   return {
     async create(input: LeadInput): Promise<Lead> {
       const fields = normalizeLeadInput(input, LeadStatus.NEW);
@@ -146,13 +150,32 @@ export function createLeadRepository(database: LeadletDB = defaultDb) {
     },
 
     /** One page of leads using indexed queries; never loads the whole table. */
-    list(query: LeadQuery): Promise<LeadPage> {
-      return run(async () => {
-        const coll = filteredCollection(table, query);
-        const total = await coll.clone().count();
-        const rows = await coll.offset(query.offset).limit(query.limit).toArray();
+    listRows,
+
+    /**
+     * One page plus the number of matching leads. Unfiltered, the page comes from the index alongside
+     * the whole-store count. Filtered, one pass yields the ordered matching keys, which give both the
+     * total and the page. In Chromium both a count and a cursor cost one step per record (a cursor is a
+     * round trip each), so filters the index can't answer are checked over records read in batches.
+     */
+    async list(query: LeadQuery): Promise<LeadPage> {
+      if (!isFiltered(query)) {
+        const [rows, total] = await Promise.all([listRows(query), run(() => table.count())]);
         return { rows, total };
-      });
+      }
+      return run(() =>
+        database.transaction('r', table, async () => {
+          const keys = await indexedCollection(table, query).primaryKeys();
+          const matches = memoryFilter(query);
+          let ordered = keys;
+          if (matches) {
+            const ids = await matchingIds(table, matches);
+            ordered = keys.filter((k) => ids.has(k));
+          }
+          const page = await table.bulkGet(ordered.slice(query.offset, query.offset + query.limit));
+          return { rows: page.filter((l): l is Lead => l !== undefined), total: ordered.length };
+        }),
+      );
     },
 
     /** Every lead matching the filters, in the chosen order; for export only (never held in UI state). */
@@ -240,11 +263,36 @@ function dedupeBySite(records: readonly RestoreRecord[]): RestoreRecord[] {
   return [...bySite.values()];
 }
 
+export function isFiltered(filter: LeadFilter): boolean {
+  return filter.status !== undefined || filter.industry !== undefined || Boolean(filter.search?.trim());
+}
+
 /** Picks the narrowest index for the filters, then filters the rest in memory (CLAUDE.md, Dashboard). */
 function filteredCollection(table: LeadletDB['leads'], query: LeadFilter): Dexie.Collection<Lead, number> {
-  const { status, industry, sort } = query;
-  const search = query.search?.trim().toLowerCase() ?? '';
+  const coll = indexedCollection(table, query);
+  const matches = memoryFilter(query);
+  return matches ? coll.filter(matches) : coll;
+}
 
+/** Records read per round trip when a filter has to look at every lead. */
+const SCAN_BATCH = 1000;
+
+/** Ids of the leads passing `matches`, reading the table in primary-key batches. */
+async function matchingIds(table: LeadletDB['leads'], matches: (lead: Lead) => boolean): Promise<Set<number>> {
+  const ids = new Set<number>();
+  let after: number | undefined;
+  for (;;) {
+    const from = after === undefined ? table.toCollection() : table.where(':id').above(after);
+    const batch = await from.limit(SCAN_BATCH).toArray();
+    for (const lead of batch) if (lead.id !== undefined && matches(lead)) ids.add(lead.id);
+    after = batch.at(-1)?.id;
+    if (batch.length < SCAN_BATCH || after === undefined) return ids;
+  }
+}
+
+/** The narrowest index for the filters, in the requested order. */
+function indexedCollection(table: LeadletDB['leads'], query: LeadFilter): Dexie.Collection<Lead, number> {
+  const { status, industry, sort } = query;
   let coll: Dexie.Collection<Lead, number>;
   if (sort === 'name') {
     coll = table.orderBy('nameLower');
@@ -255,21 +303,21 @@ function filteredCollection(table: LeadletDB['leads'], query: LeadFilter): Dexie
   } else {
     coll = table.orderBy('createdAt');
   }
-  if (sort === 'newest') coll = coll.reverse();
+  return sort === 'newest' ? coll.reverse() : coll;
+}
 
-  // Remaining filters the chosen index didn't cover.
+/** The filters the chosen index doesn't cover, as a predicate; null when the index covers them all. */
+function memoryFilter(query: LeadFilter): ((lead: Lead) => boolean) | null {
+  const { status, industry, sort } = query;
+  const search = query.search?.trim().toLowerCase() ?? '';
   const needStatus = status !== undefined && sort === 'name';
   const needIndustry = industry !== undefined && (sort === 'name' || status !== undefined);
+  if (!needStatus && !needIndustry && !search) return null;
   const digits = search.replace(/\D/g, '');
-  if (needStatus || needIndustry || search) {
-    coll = coll.filter(
-      (l) =>
-        (!needStatus || l.status === status) &&
-        (!needIndustry || l.industry === industry) &&
-        (!search || matchesSearch(l, search, digits)),
-    );
-  }
-  return coll;
+  return (l) =>
+    (!needStatus || l.status === status) &&
+    (!needIndustry || l.industry === industry) &&
+    (!search || matchesSearch(l, search, digits));
 }
 
 function matchesSearch(lead: Lead, q: string, digits: string): boolean {

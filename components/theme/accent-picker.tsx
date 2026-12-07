@@ -1,5 +1,5 @@
 import { Check, Monitor, Moon, Pipette, Sun } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { ACCENT_PRESETS, contrastRatio, normalizeHex, type ThemeMode } from '@/lib/theme';
 import { cn } from '@/lib/utils';
@@ -11,7 +11,12 @@ export function AccentPicker() {
   const hexId = useId();
   const isPreset = ACCENT_PRESETS.some((p) => p.value === prefs.accent);
 
-  useEffect(() => setDraft(prefs.accent), [prefs.accent]);
+  // Follow accent changes made elsewhere (presets, another tab), adjusted during render.
+  const [synced, setSynced] = useState(prefs.accent);
+  if (synced !== prefs.accent) {
+    setSynced(prefs.accent);
+    setDraft(prefs.accent);
+  }
 
   const commitDraft = () => {
     const hex = normalizeHex(draft);

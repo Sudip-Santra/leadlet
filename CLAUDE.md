@@ -13,12 +13,13 @@ pnpm dev          # WXT dev build with HMR (loads a dev Chrome profile)
 pnpm build        # production MV3 build -> .output/chrome-mv3
 pnpm zip          # packaged zip for the Chrome Web Store
 pnpm typecheck    # tsc --noEmit
-pnpm lint         # (not set up yet)
+pnpm lint         # ESLint (type-aware; also bans dangerouslySetInnerHTML and native <select>)
 pnpm test         # Vitest unit tests (tests/unit)
 pnpm test:e2e     # Playwright extension tests (needs `pnpm build` first)
+pnpm test:perf    # PROJECT.md §14 measurements (needs `pnpm build` first) -> test-results/perf.json
 ```
 
-Before calling a task done, run `pnpm typecheck && pnpm test && pnpm build`, plus `pnpm lint` once it exists. If you touched capture, popup or dashboard flows, also run `pnpm test:e2e`. To load the build by hand: chrome://extensions → Developer mode → Load unpacked → `.output/chrome-mv3`.
+Before calling a task done, run `pnpm typecheck && pnpm lint && pnpm test && pnpm build`. If you touched capture, popup or dashboard flows, also run `pnpm test:e2e`. If you touched queries, the leads table or the extractor, run `pnpm test:perf` and update [docs/performance.md](docs/performance.md) when the numbers move. To load the build by hand: chrome://extensions → Developer mode → Load unpacked → `.output/chrome-mv3`.
 
 ## Never do these
 
@@ -75,7 +76,8 @@ leads: '++id, &siteKey, nameLower, createdAt, updatedAt, [status+createdAt], [in
 ## Dashboard and export
 
 - Pages of 25 rows, read through indexed queries. Never load the whole table into React state. Use `useLiveQuery` for reactive reads.
-- Free-text search runs Dexie `filter()` over the narrowest indexed collection.
+- In Chromium, IndexedDB counts and cursors cost one step per record, and each cursor step is a round trip. So rows never wait for a count. Unfiltered views use the whole-store count. Filtered views make one pass that yields both the ordered keys and the total.
+- Free-text search and other filters the index can't answer read records in batches of 1,000 (`matchingIds` in the repository), filter in memory, and order the matches by the index's key list. Don't add a per-record cursor `filter()` to the dashboard path. Export may use one.
 - CSV columns follow PROJECT.md §12. Multiple values in one cell are joined with `"; "`. Write a UTF-8 BOM and escape fields per RFC 4180. To block formula injection, prefix any cell starting with `= + - @ \t \r` with `'`; this includes phone numbers. Filename: `leadlet-leads-YYYY-MM-DD.csv`. Download through a Blob URL and an `<a>` element, then revoke the URL.
 - JSON backup: `{"format":"leadlet-backup","version":1,"exportedAt":…,"leads":[…]}`. Restore rejects files over 25 MB and unknown versions, validates every record, writes everything in a single transaction, and rolls back the whole restore if anything fails. Merge modes: skip existing (the default), replace if newer (compared by `updatedAt`), or replace everything (only after a warning).
 - Handle `QuotaExceededError` and an unavailable database by showing an error. Never report success before the transaction has committed.
@@ -104,4 +106,4 @@ leads: '++id, &siteKey, nameLower, createdAt, updatedAt, [status+createdAt], [in
 - Adding and editing leads happens in `Sheet` (`components/ui/sheet.tsx`, a right-side drawer built on Radix Dialog), using `LeadFormFields` from `components/leads/lead-form.tsx`. The popup uses the same form component.
 - Theme preferences (`{accent, mode}`) are saved in **localStorage** under `leadlet:theme`. That needs no permission, can be read before the first paint, and stays in sync across pages through the `storage` event. Each entrypoint renders through `mount()` from `lib/mount.tsx`, which applies the theme before React renders.
 - Size and shape: **2px radius everywhere**: buttons, inputs, dropdowns, menus, cards, badges and the logo tile (`rounded-control`, `rounded-box`, `rounded-card`, `rounded-item`; plain `rounded` is 2px too). Never add a larger radius. Controls are slim. Buttons are 30px tall by default (`md`), with `sm` 26px and `xs` 22px. Inputs and select triggers are 32px, and menu rows are 30px. Focus rings are 2px. Control text is 12.5px; secondary text is 12px or 11.5px. Font: Inter Variable, bundled locally through `@fontsource-variable/inter`.
-- Build on the primitives in `components/ui/` (`Button`, `Input`, `Textarea`, `Select`, `Combobox`, `Field`, `Badge`) rather than styling elements one at a time. **Never use a native `<select>`.** Use `Select` (Radix) for short fixed lists and `Combobox` (searchable, built on Radix Popover) for long ones such as industry. Shared option lists live in `components/leads/options.tsx`.
+- Build on the primitives in `components/ui/` (`Button`, `Input`, `Textarea`, `Select`, `Combobox`, `Field`, `Badge`) rather than styling elements one at a time. `Select` mounts its option list only while open, so it is cheap to render in every table row. **Never use a native `<select>`.** Use `Select` (Radix) for short fixed lists and `Combobox` (searchable, built on Radix Popover) for long ones such as industry. Shared option lists live in `components/leads/options.tsx`.

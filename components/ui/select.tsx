@@ -1,6 +1,6 @@
 import * as RadixSelect from '@radix-ui/react-select';
 import { Check, ChevronDown } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { fieldBase, fieldPadX } from './input';
 import { menuItem, menuSurface } from './menu';
@@ -38,9 +38,19 @@ export function Select<V extends string>({
   'aria-label'?: string;
 }) {
   const selected = options.find((o) => o.value === value);
+  // The list is mounted only while open. Closed, Radix would otherwise render every option into a
+  // hidden fragment, which adds up in the leads table (a status select per row). The trigger shows the
+  // selected label itself, so nothing needs the hidden copy.
+  const [open, setOpen] = useState(false);
 
   return (
-    <RadixSelect.Root value={toRadix(value)} onValueChange={(v) => onValueChange(fromRadix(v) as V)} disabled={disabled}>
+    <RadixSelect.Root
+      value={toRadix(value)}
+      onValueChange={(v) => onValueChange(fromRadix(v) as V)}
+      disabled={disabled}
+      open={open}
+      onOpenChange={setOpen}
+    >
       <RadixSelect.Trigger
         id={id}
         aria-label={ariaLabel}
@@ -64,28 +74,30 @@ export function Select<V extends string>({
         </RadixSelect.Icon>
       </RadixSelect.Trigger>
 
-      <RadixSelect.Portal>
-        <RadixSelect.Content
-          position="popper"
-          sideOffset={6}
-          className={cn(
-            menuSurface,
-            'max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width)',
-          )}
-        >
-          <RadixSelect.Viewport className="max-h-72">
-            {options.map((o) => (
-              <RadixSelect.Item key={o.value || EMPTY} value={toRadix(o.value)} className={menuItem}>
-                {o.icon}
-                <RadixSelect.ItemText>{o.label}</RadixSelect.ItemText>
-                <RadixSelect.ItemIndicator className="absolute right-2.5 inline-flex">
-                  <Check className="size-3.5 text-primary" strokeWidth={2.5} />
-                </RadixSelect.ItemIndicator>
-              </RadixSelect.Item>
-            ))}
-          </RadixSelect.Viewport>
-        </RadixSelect.Content>
-      </RadixSelect.Portal>
+      {open ? (
+        <RadixSelect.Portal>
+          <RadixSelect.Content
+            position="popper"
+            sideOffset={6}
+            className={cn(
+              menuSurface,
+              'max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width)',
+            )}
+          >
+            <RadixSelect.Viewport className="max-h-72">
+              {options.map((o) => (
+                <RadixSelect.Item key={o.value || EMPTY} value={toRadix(o.value)} className={menuItem}>
+                  {o.icon}
+                  <RadixSelect.ItemText>{o.label}</RadixSelect.ItemText>
+                  <RadixSelect.ItemIndicator className="absolute right-2.5 inline-flex">
+                    <Check className="size-3.5 text-primary" strokeWidth={2.5} />
+                  </RadixSelect.ItemIndicator>
+                </RadixSelect.Item>
+              ))}
+            </RadixSelect.Viewport>
+          </RadixSelect.Content>
+        </RadixSelect.Portal>
+      ) : null}
     </RadixSelect.Root>
   );
 }

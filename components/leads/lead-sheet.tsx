@@ -1,5 +1,5 @@
 import { Check, Plus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetClose } from '@/components/ui/sheet';
 import { describeError } from '@/features/leads/hooks';
@@ -23,13 +23,16 @@ export function LeadSheet({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // Reset whenever the sheet opens (or switches to another lead).
-  useEffect(() => {
-    if (!open) return;
-    setDraft(lead ? leadToDraft(lead) : emptyDraft());
-    setIssues({});
-    setError(null);
-  }, [open, lead]);
+  // Reset whenever the sheet opens (or switches to another lead), adjusted during render.
+  const [shownFor, setShownFor] = useState<{ open: boolean; lead?: Lead }>({ open: false });
+  if (shownFor.open !== open || shownFor.lead !== lead) {
+    setShownFor({ open, lead });
+    if (open) {
+      setDraft(lead ? leadToDraft(lead) : emptyDraft());
+      setIssues({});
+      setError(null);
+    }
+  }
 
   const save = async () => {
     setSaving(true);

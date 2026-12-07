@@ -88,7 +88,7 @@ test('paginates 25 rows per page', async ({ dashboard }) => {
   await dashboard.evaluate(async () => {
     await new Promise<void>((resolve, reject) => {
       const open = indexedDB.open('Leadlet');
-      open.onerror = () => reject(open.error);
+      open.onerror = () => reject(open.error ?? new Error('open failed'));
       open.onsuccess = () => {
         const tx = open.result.transaction('leads', 'readwrite');
         const store = tx.objectStore('leads');
@@ -97,7 +97,7 @@ test('paginates 25 rows per page', async ({ dashboard }) => {
           store.add({ name, nameLower: name.toLowerCase(), website: `https://l${i}.example`, siteKey: `l${i}.example`, status: 0, createdAt: 1_800_000_000_000 + i, updatedAt: 1_800_000_000_000 + i });
         }
         tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
+        tx.onerror = () => reject(tx.error ?? new Error('write failed'));
       };
     });
   });

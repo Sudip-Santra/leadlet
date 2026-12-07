@@ -89,9 +89,16 @@ function Row({
   const trailing = useRef<HTMLDivElement>(null);
   const [padRight, setPadRight] = useState<number | undefined>(undefined);
   useLayoutEffect(() => {
-    const w = trailing.current?.offsetWidth ?? 0;
-    setPadRight(w ? w + 8 : undefined);
-  });
+    const el = trailing.current;
+    if (!el) return;
+    // Fires once on observe, then whenever the badges/remove button change width.
+    const observer = new ResizeObserver(() => {
+      const w = el.offsetWidth;
+      setPadRight(w ? w + 8 : undefined);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div className="relative">
