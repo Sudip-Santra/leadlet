@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, Globe, LayoutDashboard, LoaderCircle, Plus, RotateCw, ScanSearch, ShieldOff } from 'lucide-react';
+import { CircleAlert, Globe, LayoutDashboard, LoaderCircle, Plus, RotateCw, ScanSearch, ShieldOff } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Logo } from '@/components/brand/logo';
 import {
@@ -9,7 +9,6 @@ import {
   type DraftIssues,
   type LeadDraft,
 } from '@/components/leads/lead-form';
-import { StatusBadge } from '@/components/leads/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { prefillDraft } from '@/features/capture/prefill';
@@ -18,15 +17,17 @@ import type { ScanResult } from '@/features/capture/types';
 import { describeError, useLeadForWebsite } from '@/features/leads/hooks';
 import { DuplicateLeadError, leadRepository, LeadValidationError } from '@/features/leads/repository';
 import type { Lead } from '@/features/leads/types';
-import { displayHost } from '@/lib/urls';
+import { ExistingLead } from './ExistingLead';
 
 type TabInfo =
   | { kind: 'loading' }
   | { kind: 'supported'; tabId: number; host: string; origin: string }
   | { kind: 'unsupported' };
 
-function openDashboard() {
-  void browser.tabs.create({ url: browser.runtime.getURL('/dashboard.html') });
+/** Opens the dashboard, optionally straight into one lead's edit sheet. */
+function openDashboard(leadId?: number) {
+  const hash = leadId === undefined ? '' : `#/?lead=${leadId}`;
+  void browser.tabs.create({ url: browser.runtime.getURL(`/dashboard.html${hash}`) });
   window.close();
 }
 
@@ -58,7 +59,7 @@ export function App() {
     <div className="flex max-h-[600px] w-[400px] flex-col bg-background">
       <header className="flex h-11 shrink-0 items-center justify-between border-b px-4">
         <Logo />
-        <Button variant="ghost" size="sm" title="Open dashboard" onClick={openDashboard} className="-mr-1.5 text-muted-foreground hover:text-foreground">
+        <Button variant="ghost" size="sm" title="Open dashboard" onClick={() => openDashboard()} className="-mr-1.5 text-muted-foreground hover:text-foreground">
           <LayoutDashboard />
           Dashboard
         </Button>
@@ -89,7 +90,7 @@ function UnsupportedPage() {
           Leadlet works on regular websites. Browser pages and the Chrome Web Store are off-limits.
         </p>
       </div>
-      <Button variant="outline" size="sm" onClick={openDashboard}>
+      <Button variant="outline" size="sm" onClick={() => openDashboard()}>
         <LayoutDashboard />
         Open dashboard
       </Button>
@@ -103,9 +104,10 @@ function Capture({ tab }: { tab: SupportedTab }) {
   const existing = useLeadForWebsite(tab.origin);
   const [saved, setSaved] = useState<{ lead: Lead; fresh: boolean } | null>(null);
 
-  if (saved) return <SavedState lead={saved.lead} fresh={saved.fresh} />;
+  if (saved?.fresh) return <ExistingLead lead={saved.lead} fresh onOpenLead={openDashboard} />;
   if (existing === undefined) return <Loading />;
-  if (existing) return <SavedState lead={existing} fresh={false} />;
+  const known = existing ?? saved?.lead;
+  if (known) return <ExistingLead lead={known} fresh={false} tab={tab} onOpenLead={openDashboard} />;
   return <CaptureForm tab={tab} onSaved={setSaved} />;
 }
 
@@ -291,27 +293,6 @@ function Notice({ tone = 'info', children }: { tone?: 'info' | 'error'; children
     >
       <CircleAlert className="mt-px size-3.5 shrink-0" />
       <span>{children}</span>
-    </div>
-  );
-}
-
-function SavedState({ lead, fresh }: { lead: Lead; fresh: boolean }) {
-  return (
-    <div className="flex flex-col items-center gap-3 px-8 py-10 text-center">
-      <span className="inline-flex size-9 items-center justify-center rounded-control bg-primary-subtle text-primary">
-        <CircleCheck className="size-4" />
-      </span>
-      <div className="space-y-1">
-        <p className="font-medium">{fresh ? 'Saved to Leads' : 'Already saved'}</p>
-        <p className="text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">{lead.name}</span> · {displayHost(lead.website)}
-        </p>
-      </div>
-      <StatusBadge status={lead.status} />
-      <Button variant="outline" size="sm" onClick={openDashboard}>
-        <LayoutDashboard />
-        View leads
-      </Button>
     </div>
   );
 }

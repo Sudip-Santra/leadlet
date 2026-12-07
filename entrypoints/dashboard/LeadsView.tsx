@@ -55,6 +55,22 @@ export function LeadsView() {
   // Any filter change goes back to the first page.
   useEffect(() => setPageIndex(0), [search, statusFilter, industryFilter, sort]);
 
+  // Deep link from the popup's "View lead": #/?lead=<id> opens that lead's edit sheet.
+  useEffect(() => {
+    const openFromHash = async () => {
+      const id = Number(location.hash.match(/[?&]lead=(\d+)/)?.[1]);
+      if (!id) return;
+      history.replaceState(null, '', '#/');
+      const lead = await leadRepository.getById(id).catch(() => undefined);
+      if (lead) setSheet({ open: true, lead });
+      else setError('That lead no longer exists.');
+    };
+    void openFromHash();
+    const onHash = () => void openFromHash();
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
   const total = useLeadCount();
   const page = useLeadPage({
     status: statusFilter === '' ? undefined : (Number(statusFilter) as LeadStatus),
@@ -250,10 +266,24 @@ function LeadRow({
         </ExternalLink>
       </td>
       <td className="whitespace-nowrap px-3 py-1.5">
-        <ListCell values={lead.phones} render={(p) => <span className="tabular-nums">{p}</span>} />
+        <ListCell
+          values={lead.phones}
+          render={(p) => (
+            <a href={telHref(p)} className="tabular-nums hover:text-primary hover:underline">
+              {p}
+            </a>
+          )}
+        />
       </td>
       <td className="max-w-60 px-3 py-1.5">
-        <ListCell values={lead.emails} render={(e) => <span className="truncate">{e}</span>} />
+        <ListCell
+          values={lead.emails}
+          render={(e) => (
+            <a href={`mailto:${e}`} className="truncate hover:text-primary hover:underline">
+              {e}
+            </a>
+          )}
+        />
       </td>
       <td className="px-3 py-1.5">
         {socials.length ? (
@@ -320,6 +350,13 @@ function ExternalLink({ href, className, title, children }: { href: string; clas
       {children}
     </a>
   );
+}
+
+/** "+91 22 4000 1000 ext. 12" -> "tel:+912240001000;ext=12". Only followed when the user clicks. */
+function telHref(phone: string): string {
+  const m = phone.match(/^(.*?)\s*ext\.?\s*(\d+)$/i);
+  const number = (m?.[1] ?? phone).replace(/[^\d+]/g, '');
+  return `tel:${number}${m?.[2] ? `;ext=${m[2]}` : ''}`;
 }
 
 function Muted() {

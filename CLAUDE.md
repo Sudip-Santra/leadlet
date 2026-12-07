@@ -15,7 +15,7 @@ pnpm zip          # packaged zip for the Chrome Web Store
 pnpm typecheck    # tsc --noEmit
 pnpm lint         # (not set up yet)
 pnpm test         # Vitest unit tests (tests/unit)
-pnpm test:e2e     # Playwright extension tests (needs `pnpm build` first; not set up yet)
+pnpm test:e2e     # Playwright extension tests (needs `pnpm build` first)
 ```
 
 Before calling a task done, run `pnpm typecheck && pnpm test && pnpm build`, plus `pnpm lint` once it exists. If you touched capture, popup or dashboard flows, also run `pnpm test:e2e`. To load the build by hand: chrome://extensions → Developer mode → Load unpacked → `.output/chrome-mv3`.
@@ -85,7 +85,7 @@ leads: '++id, &siteKey, nameLower, createdAt, updatedAt, [status+createdAt], [in
 - Unit tests sit next to the area they cover in `tests/unit/`. The extractors are tested against local HTML fixtures in `tests/fixtures/` and **never against live websites**.
 - Repository tests run on `fake-indexeddb`. They cover the derived fields, `updatedAt`, duplicate `ConstraintError` and migrations.
 - Changes to URL normalization or `siteKey` need tests for: `http` vs `https`, `www` vs no `www`, other subdomains, ports, IDN hosts and IP addresses.
-- E2E tests load `.output/chrome-mv3` in a persistent Chromium context and serve fixture pages from a local server.
+- E2E tests load `.output/chrome-mv3` in a persistent Chromium context (`tests/e2e/fixtures.ts`). Automation can't click the toolbar icon, so `activeTab` is never granted there: the capture flow is covered by fixture unit tests, while E2E covers the dashboard, the popup's unsupported state and the manifest rules.
 
 ## Conventions
 
