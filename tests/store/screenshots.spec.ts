@@ -134,7 +134,8 @@ test('3 · editing a lead, dark', async ({ dashboard }) => {
   await dashboard.setViewportSize({ width: W, height: H });
   await seed(dashboard);
   await setTheme(dashboard, 'dark');
-  await dashboard.getByRole('button', { name: 'Edit Larkfield Interiors' }).click();
+  await dashboard.getByRole('button', { name: 'Actions for Larkfield Interiors' }).click();
+  await dashboard.getByRole('menuitem', { name: 'Edit lead' }).click();
   await expect(dashboard.getByRole('dialog', { name: 'Edit lead' })).toBeVisible();
   await dashboard.waitForTimeout(400); // let the sheet finish sliding in
   await dashboard.screenshot({ path: path.join(OUT, 'screenshot-3-edit-dark.png') });

@@ -26,6 +26,11 @@ export function useLeadCount(): number | undefined {
   return useLiveQuery(() => leadRepository.count(), []);
 }
 
+/** One lead, kept current as it changes; `null` once deleted, `undefined` while loading. */
+export function useLead(id: number | undefined): Lead | null | undefined {
+  return useLiveQuery(async () => (id === undefined ? null : ((await leadRepository.getById(id)) ?? null)), [id]);
+}
+
 /** The saved lead for a website, `null` when none, `undefined` while loading. */
 export function useLeadForWebsite(website: string | undefined): Lead | null | undefined {
   return useLiveQuery(async () => (website ? ((await leadRepository.findByWebsite(website)) ?? null) : null), [website]);

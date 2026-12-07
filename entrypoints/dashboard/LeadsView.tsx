@@ -1,7 +1,8 @@
-import { ChevronDown, ChevronLeft, ChevronRight, Download, Inbox, Pencil, Plus, Search, SearchX, Trash2, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Download, Eye, Inbox, MoreHorizontal, Pencil, Plus, Search, SearchX, Trash2, X } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { LeadSheet } from '@/components/leads/lead-sheet';
+import { LeadViewSheet } from '@/components/leads/lead-view-sheet';
 import { INDUSTRY_OPTIONS, STATUS_OPTIONS, type StatusValue } from '@/components/leads/options';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,7 @@ import { exportCsv } from '@/features/export/actions';
 import { leadRepository, type LeadFilter } from '@/features/leads/repository';
 import type { Lead, LeadSort } from '@/features/leads/types';
 import { SOCIAL_LABELS, SOCIAL_PLATFORMS } from '@/lib/socials';
-import { displayHost, isSafeHttpUrl } from '@/lib/urls';
+import { displayHost, isSafeHttpUrl, telHref } from '@/lib/urls';
 import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 25;
@@ -52,6 +53,7 @@ export function LeadsView() {
   const [pageIndex, setPageIndex] = useState(0);
 
   const [sheet, setSheet] = useState<{ open: boolean; lead?: Lead }>({ open: false });
+  const [view, setView] = useState<{ open: boolean; lead?: Lead }>({ open: false });
   const [deleting, setDeleting] = useState<Lead | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,14 +65,14 @@ export function LeadsView() {
     setPageIndex(0);
   }
 
-  // Deep link from the popup's "View lead": #/?lead=<id> opens that lead's edit sheet.
+  // Deep link from the popup's "View lead": #/?lead=<id> opens that lead's view sheet.
   useEffect(() => {
     const openFromHash = async () => {
       const id = Number(location.hash.match(/[?&]lead=(\d+)/)?.[1]);
       if (!id) return;
       history.replaceState(null, '', '#/');
       const lead = await leadRepository.getById(id).catch(() => undefined);
-      if (lead) setSheet({ open: true, lead });
+      if (lead) setView({ open: true, lead });
       else setError('That lead no longer exists.');
     };
     void openFromHash();
@@ -211,6 +213,7 @@ export function LeadsView() {
                       key={lead.id}
                       lead={lead}
                       onStatus={(s) => void changeStatus(lead, s)}
+                      onView={() => setView({ open: true, lead })}
                       onEdit={() => setSheet({ open: true, lead })}
                       onDelete={() => setDeleting(lead)}
                     />
@@ -230,6 +233,20 @@ export function LeadsView() {
           </>
         )}
       </section>
+
+      <LeadViewSheet
+        open={view.open}
+        lead={view.lead}
+        onOpenChange={(open) => setView((v) => ({ ...v, open }))}
+        onEdit={(lead) => {
+          setView((v) => ({ ...v, open: false }));
+          setSheet({ open: true, lead });
+        }}
+        onDelete={(lead) => {
+          setView((v) => ({ ...v, open: false }));
+          setDeleting(lead);
+        }}
+      />
 
       <LeadSheet open={sheet.open} lead={sheet.lead} onOpenChange={(open) => setSheet((s) => ({ ...s, open }))} />
 
@@ -252,25 +269,40 @@ export function LeadsView() {
   );
 }
 
+/** Clicks on links, buttons and other controls (or inside menus portalled out of the row) keep their own meaning. */
+const INTERACTIVE = 'a, button, input, textarea, [role="combobox"], [role="menu"], [role="listbox"]';
+
 function LeadRow({
   lead,
   onStatus,
+  onView,
   onEdit,
   onDelete,
 }: {
   lead: Lead;
   onStatus: (status: LeadStatus) => void;
+  onView: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }) {
   const socials = SOCIAL_PLATFORMS.flatMap((p) => (lead.socials?.[p] ?? []).map((url) => ({ platform: p, url })));
 
+  // Clicking empty space in the row opens the view sheet. React bubbles portal events through
+  // the component tree, so ignore targets that aren't really inside the row; and don't steal a
+  // click that ends a text selection.
+  const onRowClick = (e: MouseEvent<HTMLTableRowElement>) => {
+    const target = e.target as Element;
+    if (!e.currentTarget.contains(target) || target.closest(INTERACTIVE)) return;
+    if (window.getSelection()?.toString()) return;
+    onView();
+  };
+
   return (
-    <tr className="group border-b last:border-b-0 hover:bg-surface">
+    <tr className="group cursor-pointer border-b last:border-b-0 hover:bg-surface" onClick={onRowClick}>
       <td className="max-w-56 px-3 py-1.5">
         <button
           type="button"
-          onClick={onEdit}
+          onClick={onView}
           className="block max-w-full truncate text-left font-medium outline-none hover:underline focus-visible:underline"
           title={lead.name}
         >
@@ -328,22 +360,8 @@ function LeadRow({
         />
       </td>
       <td className="whitespace-nowrap px-3 py-1.5 text-muted-foreground">{dateFormat.format(lead.createdAt)}</td>
-      <td className="px-2 py-1.5">
-        <div className="flex justify-end gap-0.5 opacity-60 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-          <Button variant="ghost" size="icon-sm" aria-label={`Edit ${lead.name}`} title="Edit" onClick={onEdit}>
-            <Pencil />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Delete ${lead.name}`}
-            title="Delete"
-            onClick={onDelete}
-            className="hover:text-destructive"
-          >
-            <Trash2 />
-          </Button>
-        </div>
+      <td className="px-2 py-1.5 text-right">
+        <RowActions name={lead.name} onView={onView} onEdit={onEdit} onDelete={onDelete} />
       </td>
     </tr>
   );
@@ -369,11 +387,73 @@ function ExternalLink({ href, className, title, children }: { href: string; clas
   );
 }
 
-/** "+91 22 4000 1000 ext. 12" -> "tel:+912240001000;ext=12". Only followed when the user clicks. */
-function telHref(phone: string): string {
-  const m = phone.match(/^(.*?)\s*ext\.?\s*(\d+)$/i);
-  const number = (m?.[1] ?? phone).replace(/[^\d+]/g, '');
-  return `tel:${number}${m?.[2] ? `;ext=${m[2]}` : ''}`;
+const actionItem = 'pr-2.5 hover:bg-muted focus-visible:bg-muted [&_svg]:size-3.5 [&_svg]:text-muted-foreground';
+
+/** The row's ⋯ menu: View, Edit, Delete. Arrow keys move between items; Esc or a choice closes it. */
+function RowActions({ name, onView, onEdit, onDelete }: { name: string; onView: () => void; onEdit: () => void; onDelete: () => void }) {
+  const [open, setOpen] = useState(false);
+  const choose = (action: () => void) => () => {
+    setOpen(false);
+    action();
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const items = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    const next =
+      e.key === 'ArrowDown' ? (at + 1) % items.length
+      : e.key === 'ArrowUp' ? (at - 1 + items.length) % items.length
+      : e.key === 'Home' ? 0
+      : e.key === 'End' ? items.length - 1
+      : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    items[next]?.focus();
+  };
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Actions for ${name}`}
+          aria-haspopup="menu"
+          title="Actions"
+          className="opacity-60 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:bg-muted data-[state=open]:opacity-100"
+        >
+          <MoreHorizontal />
+        </Button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          role="menu"
+          aria-label={`Actions for ${name}`}
+          align="end"
+          sideOffset={4}
+          className={cn(menuSurface, 'w-40')}
+          onKeyDown={onKeyDown}
+        >
+          <button type="button" role="menuitem" className={cn(menuItem, actionItem)} onClick={choose(onView)}>
+            <Eye />
+            View lead
+          </button>
+          <button type="button" role="menuitem" className={cn(menuItem, actionItem)} onClick={choose(onEdit)}>
+            <Pencil />
+            Edit lead
+          </button>
+          <div role="separator" className="-mx-1 my-1 h-px bg-border" />
+          <button
+            type="button"
+            role="menuitem"
+            className={cn(menuItem, actionItem, 'text-destructive [&_svg]:text-destructive')}
+            onClick={choose(onDelete)}
+          >
+            <Trash2 />
+            Delete lead
+          </button>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
 }
 
 function Muted() {

@@ -57,3 +57,10 @@ export function displayHost(website: string): string {
     return website;
   }
 }
+
+/** "+91 22 4000 1000 ext. 12" -> "tel:+912240001000;ext=12". Only followed when the user clicks. */
+export function telHref(phone: string): string {
+  const m = phone.match(/^(.*?)\s*ext\.?\s*(\d+)$/i);
+  const number = (m?.[1] ?? phone).replace(/[^\d+]/g, '');
+  return `tel:${number}${m?.[2] ? `;ext=${m[2]}` : ''}`;
+}

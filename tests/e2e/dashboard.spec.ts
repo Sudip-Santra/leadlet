@@ -54,7 +54,8 @@ test('edits, searches and deletes with confirmation', async ({ dashboard }) => {
   await addLead(dashboard, { name: 'Alpha Cafe', website: 'alpha.example' });
   await addLead(dashboard, { name: 'Beta Logistics', website: 'beta.example', phone: '+44 20 7946 0018' });
 
-  await row(dashboard, 'Alpha Cafe').getByRole('button', { name: 'Edit Alpha Cafe' }).click();
+  await row(dashboard, 'Alpha Cafe').getByRole('button', { name: 'Actions for Alpha Cafe' }).click();
+  await dashboard.getByRole('menuitem', { name: 'Edit lead' }).click();
   const sheet = dashboard.getByRole('dialog', { name: 'Edit lead' });
   await sheet.getByLabel('Business name').fill('Alpha Coffee House');
   await sheet.getByRole('button', { name: 'Save changes' }).click();
@@ -67,8 +68,14 @@ test('edits, searches and deletes with confirmation', async ({ dashboard }) => {
   await expect(dashboard.getByText('No matching leads')).toBeVisible();
   await dashboard.getByRole('button', { name: 'Clear filters' }).click();
 
-  await row(dashboard, 'Beta Logistics').getByRole('button', { name: 'Delete Beta Logistics' }).click();
-  await dashboard.getByRole('dialog', { name: 'Delete lead?' }).getByRole('button', { name: 'Delete' }).click();
+  await row(dashboard, 'Beta Logistics').getByRole('button', { name: 'Actions for Beta Logistics' }).click();
+  await dashboard.getByRole('menuitem', { name: 'Delete lead' }).click();
+  const confirm = dashboard.getByRole('dialog', { name: 'Delete lead?' });
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(row(dashboard, 'Beta Logistics')).toBeVisible();
+  await row(dashboard, 'Beta Logistics').getByRole('button', { name: 'Actions for Beta Logistics' }).click();
+  await dashboard.getByRole('menuitem', { name: 'Delete lead' }).click();
+  await confirm.getByRole('button', { name: 'Delete' }).click();
   await expect(row(dashboard, 'Beta Logistics')).toHaveCount(0);
   await expect(dashboard.getByText('1 record')).toBeVisible();
 });
@@ -78,9 +85,34 @@ test('opens a lead from a #/?lead= deep link (as the popup does)', async ({ cont
   await expect(row(dashboard, 'Gamma Studio')).toBeVisible();
   const tab = await context.newPage();
   await tab.goto(`chrome-extension://${extensionId}/dashboard.html#/?lead=1`);
-  const sheet = tab.getByRole('dialog', { name: 'Edit lead' });
-  await expect(sheet.getByLabel('Business name')).toHaveValue('Gamma Studio');
+  await expect(tab.getByRole('dialog', { name: 'Gamma Studio' })).toContainText('https://gamma.example');
   expect(new URL(tab.url()).hash).toBe('#/');
+});
+
+test('opens the view sheet from empty row space, then edits and deletes from it', async ({ dashboard }) => {
+  await addLead(dashboard, { name: 'Delta Florist', website: 'delta.example', phone: '+44 20 7946 0123' });
+  // Empty space in the row (the date cell) opens the read-only view.
+  await row(dashboard, 'Delta Florist').getByRole('cell').nth(7).click();
+  const view = dashboard.getByRole('dialog', { name: 'Delta Florist' });
+  await expect(view).toContainText('+44 20 7946 0123');
+  await expect(view.getByRole('textbox')).toHaveCount(0);
+
+  await view.getByRole('button', { name: 'Edit lead' }).click();
+  const edit = dashboard.getByRole('dialog', { name: 'Edit lead' });
+  await edit.getByLabel('Business name').fill('Delta Flowers');
+  await edit.getByRole('button', { name: 'Save changes' }).click();
+  await expect(row(dashboard, 'Delta Flowers')).toBeVisible();
+
+  // The status control and the menu don't open the view.
+  await row(dashboard, 'Delta Flowers').getByRole('combobox', { name: 'Status of Delta Flowers' }).click();
+  await dashboard.keyboard.press('Escape');
+  await expect(dashboard.getByRole('dialog')).toHaveCount(0);
+
+  await row(dashboard, 'Delta Flowers').getByRole('button', { name: 'Actions for Delta Flowers' }).click();
+  await dashboard.getByRole('menuitem', { name: 'View lead' }).click();
+  await dashboard.getByRole('dialog', { name: 'Delta Flowers' }).getByRole('button', { name: 'Delete' }).click();
+  await dashboard.getByRole('dialog', { name: 'Delete lead?' }).getByRole('button', { name: 'Delete' }).click();
+  await expect(row(dashboard, 'Delta Flowers')).toHaveCount(0);
 });
 
 test('paginates 25 rows per page', async ({ dashboard }) => {
