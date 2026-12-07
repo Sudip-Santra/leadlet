@@ -2,8 +2,10 @@
 
 > Your leads, one click away.
 
-**Project specification | Version 1.1 | MVP | Chrome Manifest V3**
+**Project specification | Version 1.2 | MVP | Chrome Manifest V3**
 
+> v1.2 changes: address field removed; social profile links are a first-class captured field (form, table, search, CSV).
+>
 > v1.1 changes: `siteKey` uniqueness, `nameLower`/`updatedAt` fields, compound indexes, stable industry keys, frozen status values, Valibot validation, deep scan inside the injected script (no host permissions by default), popup-only coordination, finalized limits and tooling.
 
 ## 1. Overview
@@ -29,8 +31,9 @@ Leadlet is a personal lead register, not a lead generation service, bulk scraper
 | Scan footer, contact and about pages | Yes, bounded, same-origin only |
 | Review and edit before saving | Yes |
 | Multiple phone numbers and emails | Yes |
-| Industry and address extraction | Yes, best effort |
-| Social profile extraction | Yes |
+| Industry extraction | Yes, best effort |
+| Social profile links (Instagram, Facebook, LinkedIn, X, YouTube, WhatsApp, Pinterest, TikTok) | Yes |
+| Postal address | No (not captured or stored) |
 | Duplicate detection | Yes |
 | Local dashboard, search, filters, status changes | Yes |
 | Edit and delete records | Yes |
@@ -141,6 +144,7 @@ leadlet/
 ├── lib/
 │   ├── db.ts
 │   ├── messaging.ts
+│   ├── socials.ts      # platform detection + canonical URLs
 │   └── urls.ts
 ├── constants/
 │   ├── industries.ts
@@ -174,8 +178,7 @@ This is a proposed layout; adapt entrypoint conventions to the installed WXT ver
 | phones | string[] | Optional, deduplicated |
 | emails | string[] | Optional, deduplicated |
 | industry | IndustryKey | Optional, stable slug from the controlled list (e.g. `interior_design`) |
-| address | string | Optional, primary business address |
-| socials | object | Optional, platform to profile URLs |
+| socials | object | Optional, platform → canonical profile URLs (allowlisted platforms only) |
 | status | number | Required, default 0 |
 | createdAt | number | Unix timestamp in milliseconds |
 | updatedAt | number | Unix timestamp in milliseconds; set on create and on every write |
@@ -212,7 +215,6 @@ export interface Lead {
   phones?: string[];
   emails?: string[];
   industry?: IndustryKey;
-  address?: string;
   socials?: Partial<Record<SocialPlatform, string[]>>;
   status: LeadStatus;
   createdAt: number;
@@ -234,8 +236,10 @@ Derived fields (`nameLower`, `siteKey`) are computed only by the repository, nev
   "phones": ["+919876543210"],
   "emails": ["hello@studiointeriors.example"],
   "industry": "interior_design",
-  "address": "Pune, Maharashtra, India",
-  "socials": {"instagram": ["https://www.instagram.com/studiointeriors/"]},
+  "socials": {
+    "instagram": ["https://www.instagram.com/studiointeriors/"],
+    "linkedin": ["https://www.linkedin.com/company/studiointeriors/"]
+  },
   "status": 0,
   "createdAt": 1796601600000,
   "updatedAt": 1796601600000
@@ -264,7 +268,7 @@ class LeadletDB extends Dexie {
 export const db = new LeadletDB();
 ```
 
-`&siteKey` is the only uniqueness constraint. Compound indexes serve the dashboard's common queries (status or industry filter + date sort) with indexed range scans and `offset/limit` pagination. Name sort uses `nameLower`. Combined status + industry filters use the status compound index and filter industry in memory. Free-text search (name, website, email, phone, address) uses a Dexie `filter()` over the narrowest indexed collection; introduce a search index only if measured performance requires it. Use pagination (default 25 rows). Do not load the entire database into React state on every render.
+`&siteKey` is the only uniqueness constraint. Compound indexes serve the dashboard's common queries (status or industry filter + date sort) with indexed range scans and `offset/limit` pagination. Name sort uses `nameLower`. Combined status + industry filters use the status compound index and filter industry in memory. Free-text search (name, website, email, phone, social URLs) uses a Dexie `filter()` over the narrowest indexed collection; introduce a search index only if measured performance requires it. Use pagination (default 25 rows). Do not load the entire database into React state on every render.
 
 ### URL identity
 
@@ -292,7 +296,7 @@ Repository methods: create, getById, findBySiteKey, list, update, updateStatus, 
 ### 9.1 Scan stages
 
 1. Read current rendered DOM, metadata and structured data.
-2. Extract business name, contact links, address candidates, industry and social profiles.
+2. Extract business name, contact links, industry and social profile links.
 3. Normalize, deduplicate and rank candidates.
 4. If key information is missing, offer deeper scan; never crawl the entire site.
 5. Discover same-origin contact/about links from navigation and footer.
@@ -309,15 +313,14 @@ Repository methods: create, getById, findBySiteKey, list, update, updateStatus, 
 | Phone | tel: links, structured telephone, contact/footer text | Context-aware regex and phone validation |
 | Email | mailto:, structured email, contact/footer text | Regex, simple public text obfuscation |
 | Industry | Specific schema.org business type, explicit category | Keyword dictionary over headings and metadata |
-| Address | PostalAddress JSON-LD, address element | Contact/footer address blocks |
-| Socials | sameAs, profile links in footer/header | Contact/about profile links |
+| Socials | JSON-LD `sameAs`, profile links in header/footer | Profile links on contact/about pages |
 
 JSON-LD parser must support arrays, @graph and nested organization/contactPoint objects. Ignore malformed JSON and continue. Prefer the website's organization over authors, vendors or unrelated entities.
 
 ### 9.3 Phone numbers
 
 - Decode tel: URLs, strip formatting and normalize to E.164 when possible.
-- Infer country only from reliable address, locale or explicit international prefix; do not assume India for all websites.
+- Infer country only from a reliable signal: a postal address in the page's structured data (read transiently, never stored), the page locale, or an explicit international prefix; do not assume India for all websites.
 - Preserve plausible ambiguous numbers for review rather than inventing a country code.
 - Reject obvious dates, order IDs, tracking IDs and postal codes.
 - Preserve extensions when present. Rank business contact numbers above unrelated numbers.
@@ -341,9 +344,9 @@ Maintain a small local dictionary (keyed by `IndustryKey`, see §7.1) covering H
 
 Score explicit structured types higher than keyword matches. Prefer page headings and metadata over arbitrary body text. If scores are ambiguous, leave the field unset and allow manual selection. No AI or external classification API.
 
-### 9.7 Address extraction
+### 9.7 Social link capture
 
-Prefer structured PostalAddress fields and visible contact blocks. Preserve original meaningful text and normalize whitespace. Do not geocode, infer missing street addresses or merge unrelated branches. If multiple addresses are detected, allow user to choose the primary one in preview.
+Social links are a primary output of a scan, not a by-product. Sources in priority order: JSON-LD `sameAs`, links in the header and footer, then links on contact/about pages from the deeper scan. Classify each link by hostname allowlist into one of the eight `SocialPlatform` values; anything else is ignored. Canonicalize (https, lowercase host, drop `www.` only where the platform does, strip tracking parameters and trailing fragments), keep at most 3 URLs per platform, and show each in the preview with its platform label so the user can remove wrong ones. Users can also add links manually; a pasted URL is accepted only if it classifies to a supported platform.
 
 ### 9.8 Candidate ranking
 
@@ -389,15 +392,15 @@ Illustrative manifest configuration (WXT generates the final manifest):
 
 ### 11.1 Capture popup
 
-Width 400 px, scrollable content, sticky primary action. Header: Leadlet logo/name, Open Dashboard icon. Show current domain, scan progress, existing lead indicator, editable fields and status default New. Phone/email/social inputs support adding and removing entries. Address is multiline; industry is a searchable select. Actions: Add to Leads, Scan Contact Pages, Rescan. Missing optional fields display Not found without blocking save. Required name and website must be valid.
+Width 400 px, scrollable content, sticky primary action. Header: Leadlet logo/name, Open Dashboard icon. Show current domain, scan progress, existing lead indicator, editable fields and status default New. Phone, email and social link inputs support adding and removing entries; each social link shows its detected platform. Industry is a searchable select. Actions: Add to Leads, Scan Contact Pages, Rescan. Missing optional fields display Not found without blocking save. Required name and website must be valid.
 
 States: initial, scanning, partial, ready, duplicate, saving, saved, unsupported page, error. Prevent duplicate clicks during save. If popup closes, unsaved preview may be lost; dashboard data must remain intact. Do not promise background completion for closed popup in MVP.
 
 ### 11.2 Dashboard
 
-Full browser tab, professional blue/slate palette, light and dark themes if feasible. Header includes total count, Add Manually, Export and Settings. Compact summary counts for New, Contacted and Converted; no analytics charts required.
+Full browser tab, slate neutrals with a user-selectable accent colour (default `#2563EB`; eight presets plus any custom hex, set in Settings → Appearance), light/dark/system themes. Compact controls: 30 px buttons, 32 px inputs, 2 px corner radius. Light/dark/system switch in the dashboard header. Full-width layout. Header includes total count, Export and Add lead (opens a right-side sheet). No summary stat cards or analytics charts.
 
-Table columns: Client, Website, Phone, Email, Industry, Status, Date Added, Actions. Address and social links appear in details drawer to avoid clutter. Provide search across name, website, email, phone and address; filters by status and industry; sort by newest/oldest/name; pagination; empty and no-results states. Inline status selector persists immediately. Edit drawer contains all fields. Delete requires confirmation. Open website and social links in a new tab; use safe HTTP(S) URLs and noopener. Email/phone links are user-triggered only.
+Table columns: Client, Website, Phone, Email, Socials (compact platform icons/labels linking out), Industry, Status, Date Added, Actions. Provide search across name, website, email, phone and social URLs; filters by status and industry; sort by newest/oldest/name; pagination; empty and no-results states. Inline status selector persists immediately. Edit drawer contains all fields. Delete requires confirmation. Open website and social links in a new tab; use safe HTTP(S) URLs and noopener. Email/phone links are user-triggered only.
 
 ### 11.3 Settings
 
@@ -420,7 +423,7 @@ Allow any manual transition; do not impose a sales workflow. Use readable labels
 
 ### CSV export
 
-Export all records by default; optionally export current filtered results. Columns: Client Name, Website, Phone Numbers, Email Addresses, Industry, Address, Instagram, Facebook, LinkedIn, X, YouTube, WhatsApp, Pinterest, TikTok, Status, Date Added. Join multiple values within a cell using semicolon-space. Convert numeric statuses to labels and timestamps to ISO dates. Escape double quotes, commas and line breaks correctly; use UTF-8 BOM for spreadsheet compatibility. Neutralize spreadsheet formula injection for cells beginning with =, +, -, @ or dangerous control characters, including phone values, by using safe text escaping. CSV is not the canonical restore format.
+Export all records by default; optionally export current filtered results. Columns: Client Name, Website, Phone Numbers, Email Addresses, Industry, Instagram, Facebook, LinkedIn, X, YouTube, WhatsApp, Pinterest, TikTok, Status, Date Added. Join multiple values within a cell using semicolon-space. Convert numeric statuses to labels and timestamps to ISO dates. Escape double quotes, commas and line breaks correctly; use UTF-8 BOM for spreadsheet compatibility. Neutralize spreadsheet formula injection for cells beginning with =, +, -, @ or dangerous control characters, including phone values, by using safe text escaping. CSV is not the canonical restore format.
 
 Filename: leadlet-leads-YYYY-MM-DD.csv. Create Blob, download via temporary anchor, revoke object URL after use. No server or Google authorization.
 
@@ -470,8 +473,9 @@ Use bounded DOM traversal, targeted selectors, limited text scanning and lazy da
 - mailto/tel parsing, international numbers, ambiguous country and false positives.
 - Social profile allowlists, malicious lookalike domains, share links and twitter.com → x.com rewriting.
 - Repository: `siteKey`/`nameLower` derivation, `updatedAt` stamping, `ConstraintError` on duplicate insert (fake-indexeddb).
-- Industry confidence, address selection and missing fields.
-- CSV escaping, Unicode, multiline addresses and formula injection.
+- Industry confidence and missing fields.
+- Social link classification, canonicalization, per-platform caps and manual-entry validation.
+- CSV escaping, Unicode, multi-value cells and formula injection.
 - Backup validation, schema versions and invalid records.
 
 ### Integration and browser tests
@@ -514,7 +518,8 @@ Scaffold WXT with its React template, install dependencies, configure Tailwind/s
 - Uninstalling, clearing profile data or changing extension identity may remove or isolate records. Manual JSON backups are the MVP mitigation.
 - No guarantee that every website exposes accurate or complete contacts; manual review remains essential.
 - JS-only additional pages, anti-automation restrictions and inaccessible pages may prevent deeper extraction.
-- Industry classification and primary address selection are heuristic.
+- Industry classification is heuristic.
+- Postal addresses are deliberately not captured; add them as a field in a later schema version if needed.
 - Free-text search is a filtered scan, not an index; acceptable at the 10,000-lead target, revisit beyond.
 - One record per normalized website is a deliberate MVP simplification; multi-tenant directories may need path-based identity later.
 - No application-level encryption or recovery service in MVP.

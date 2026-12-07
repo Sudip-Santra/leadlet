@@ -1,0 +1,185 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens.
+ * --accent and --accent-fg are set at runtime from the user's preference (lib/theme.ts).
+ * Everything accent-related is derived from those two values, so any hex works.
+ */
+:root {
+  --accent: #2563eb;
+  --accent-fg: #ffffff;
+
+  --background: #ffffff;
+  --surface: #f8fafc;
+  --foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-hover: #e8edf3;
+  --muted-foreground: #64748b;
+  --border: #e2e8f0;
+  --input: #dbe2ea;
+  --destructive: #dc2626;
+  --destructive-fg: #ffffff;
+
+  --accent-hover: color-mix(in oklab, var(--accent) 88%, black);
+  --accent-subtle: color-mix(in oklab, var(--accent) 10%, var(--background));
+  --accent-ring: color-mix(in oklab, var(--accent) 40%, transparent);
+
+  /* Corner radii: 2px everywhere. */
+  --r-control: 2px;
+  --r-box: 2px;
+  --r-card: 2px;
+  --r-item: 2px;
+
+  --scrollbar: #d3dae3;
+  --scrollbar-hover: #b6c0cc;
+  --overlay: rgb(15 23 42 / 0.28);
+
+  color-scheme: light;
+}
+
+/* Dark: neutral greys on a #1a1a1a page. surface = slightly raised areas (table head, strips, tracks). */
+.dark {
+  --background: #1a1a1a;
+  --surface: #212121;
+  --foreground: #ececec;
+  --muted: #262626;
+  --muted-hover: #2e2e2e;
+  --muted-foreground: #9a9a9a;
+  --border: #2c2c2c;
+  --input: #363636;
+  --destructive: #ef4444;
+  --scrollbar: #3a3a3a;
+  --scrollbar-hover: #4a4a4a;
+  --overlay: rgb(0 0 0 / 0.55);
+
+  --accent-hover: color-mix(in oklab, var(--accent) 86%, white);
+  --accent-subtle: color-mix(in oklab, var(--accent) 16%, var(--background));
+  --accent-ring: color-mix(in oklab, var(--accent) 50%, transparent);
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-hover: var(--muted-hover);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--accent-ring);
+  --color-primary: var(--accent);
+  --color-primary-hover: var(--accent-hover);
+  --color-primary-subtle: var(--accent-subtle);
+  --color-primary-foreground: var(--accent-fg);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-fg);
+
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --radius-control: var(--r-control);
+  --radius-box: var(--r-box);
+  --radius-card: var(--r-card);
+  --radius-item: var(--r-item);
+
+  --shadow-menu: 0 8px 24px -6px rgb(15 23 42 / 0.18), 0 2px 6px -2px rgb(15 23 42 / 0.1);
+}
+
+/* Right-side sheet: Radix Presence waits for these animations before unmounting. */
+@keyframes sheet-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+  html {
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv11', 'ss01';
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  ::selection {
+    background: var(--accent-ring);
+  }
+
+  /* Pointer cursor on everything actionable (Tailwind v4 no longer sets it on buttons). */
+  button:not(:disabled),
+  a[href],
+  summary,
+  label[for],
+  [role='button']:not([aria-disabled='true']),
+  [role='option']:not([aria-disabled='true']):not([data-disabled]),
+  [role='radio']:not([aria-disabled='true']),
+  [role='tab'],
+  [role='combobox'],
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='color'],
+  input[type='file'] {
+    cursor: pointer;
+  }
+  :disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  /* Very thin scrollbars. Webkit pseudo-elements only: setting the standard
+     scrollbar-width/scrollbar-color would make Chrome ignore these. */
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-hover);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}

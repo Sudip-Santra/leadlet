@@ -13,17 +13,17 @@ pnpm dev          # WXT dev build with HMR (loads a dev Chrome profile)
 pnpm build        # production MV3 build -> .output/chrome-mv3
 pnpm zip          # packaged zip for the Chrome Web Store
 pnpm typecheck    # tsc --noEmit
-pnpm lint
-pnpm test         # Vitest unit tests
-pnpm test:e2e     # Playwright extension tests (needs `pnpm build` first)
+pnpm lint         # (not set up yet)
+pnpm test         # Vitest unit tests (tests/unit)
+pnpm test:e2e     # Playwright extension tests (needs `pnpm build` first; not set up yet)
 ```
 
-Before calling a task done, run `pnpm typecheck && pnpm lint && pnpm test`. If you touched capture, popup or dashboard flows, also run `pnpm test:e2e`. To load the build by hand: chrome://extensions → Developer mode → Load unpacked → `.output/chrome-mv3`.
+Before calling a task done, run `pnpm typecheck && pnpm test && pnpm build`, plus `pnpm lint` once it exists. If you touched capture, popup or dashboard flows, also run `pnpm test:e2e`. To load the build by hand: chrome://extensions → Developer mode → Load unpacked → `.output/chrome-mv3`.
 
 ## Never do these
 
 - **No network calls to anything we own or any third party.** No backend, analytics, telemetry, remote error reporting, AI APIs or remotely hosted code. The only network requests allowed are the same-origin page fetches in the deeper scan.
-- **Never make up data.** If a field isn't found, it stays empty. Don't guess country codes, addresses or industries.
+- **Never make up data.** If a field isn't found, it stays empty. Don't guess country codes, social profiles or industries.
 - **Never save raw HTML, screenshots, page text, confidence scores or source evidence.** Only the `Lead` fields get stored.
 - **Nothing scans unless the user clicks.** No content scripts declared in the manifest, no background crawling, no polling.
 - **No new permissions** beyond `activeTab` and `scripting` unless PROJECT.md is updated first. No `host_permissions`, `tabs`, `downloads`, `storage`, `webRequest` or `history`.
@@ -43,7 +43,7 @@ features/leads/repository.ts  --Dexie-->  IndexedDB "Leadlet"  <--  dashboard (e
 - **The popup coordinates scans.** If the popup closes, the scan is dropped; that's acceptable. The background service worker does almost nothing in MVP, so don't move scan logic into it. It has no DOMParser and can be shut down at any moment.
 - **The injected extractor** is a self-contained bundled script, injected with `chrome.scripting.executeScript({ files })`. It must not depend on closures or imports from the popup. It returns plain, serializable candidate objects.
 - **The repository is the only code that touches Dexie.** UI code, the extractor and the export code call repository methods. Content scripts and injected code never touch the database.
-- Folder layout: `entrypoints/` (background, popup, dashboard), `features/{capture,leads,export}`, `lib/` (db, messaging, urls), `constants/` (industries, statuses), `components/{ui,capture,leads}`, `tests/{fixtures,unit,e2e}`.
+- Folder layout: `entrypoints/` (background, popup, dashboard), `features/{capture,leads,export}`, `lib/` (db, messaging, urls, socials), `constants/` (industries, statuses), `components/{ui,capture,leads}`, `tests/{fixtures,unit,e2e}`.
 
 ## Data model rules
 
@@ -58,15 +58,16 @@ leads: '++id, &siteKey, nameLower, createdAt, updatedAt, [status+createdAt], [in
 - `industry` is a fixed `IndustryKey` slug (`interior_design`, …). The display labels live in `constants/industries.ts`. Renaming a key requires a Dexie migration.
 - Leave out empty optional fields; don't store `[]` or `""`.
 - Every write is checked against a Valibot schema. Any schema change needs a new `db.version(n)` with an upgrade function and a migration test.
-- Social URLs are stored as full canonical URLs. `twitter.com` links are rewritten to `https://x.com/<handle>`.
+- There is **no address field**: postal addresses are neither captured nor stored. A postal address in the page's JSON-LD may only be read during a scan to work out a phone number's country.
+- `socials` maps a `SocialPlatform` to a list of canonical profile URLs, at most 3 per platform, and only for the 8 allowlisted platforms. `twitter.com` links are rewritten to `https://x.com/<handle>`. Platform detection lives in `lib/socials.ts` and is shared by the extractor, the form and import validation.
 
 ## Extraction rules
 
 - Confidence: **high** = structured data, or a `tel:`/`mailto:` link; **medium** = text in a contact block or footer; **low** = general body text. Confidence and the source page appear only in the preview and are never saved.
 - The JSON-LD parser must handle arrays, `@graph` and nested `contactPoint` objects. If JSON is malformed, skip it without failing. Prefer the website's own organization over authors or vendors.
-- Phones: convert to E.164 only when the country is reliable (an address, the page locale, or a `+` prefix). **Never assume India.** Keep ambiguous numbers as-is. Reject dates, IDs and postal codes, and keep extensions.
+- Phones: convert to E.164 only when the country is reliable (a postal address in the page's JSON-LD, read but never stored; the page locale; or a `+` prefix). **Never assume India.** Keep ambiguous numbers as-is. Reject dates, IDs and postal codes, and keep extensions.
 - Emails: strip the query from `mailto:`, decode `[at]`/`[dot]`, and lowercase only the domain. Reject placeholders and asset filenames. Never check whether a mailbox exists.
-- Socials: match hostnames against an allowlist (exact domain or a proper subdomain). Reject share links, login pages, single posts and platform homepages. Never fetch pages from social platforms.
+- Socials are a **primary scan output**. Look in JSON-LD `sameAs` first, then header and footer links, then contact and about pages. Use `lib/socials.ts` to classify links (exact domain or a proper subdomain from the allowlist), canonicalize them and strip tracking parameters. Reject share links, login pages, single posts and platform homepages. Never fetch pages from social platforms. Show each link in the preview with its platform label.
 - Industry: if the scores are too close to call, leave it empty.
 - Deep scan limits: at most **3 pages**, at most **2 requests at once**, **8 s timeout per page**, **20 s overall**, **1 MB per page** (streamed byte cap), always `credentials: 'omit'`, only `text/html` responses. The final `response.url` must be on the same origin. Keep at most **20 candidates per field**, each at most **500 characters**. Never submit forms or run fetched scripts. When something fails, keep the partial results.
 - Pages where scanning isn't supported (`chrome://`, the Web Store, `file:`, other non-http(s) pages) show an explanation and a link to the dashboard.
@@ -92,4 +93,15 @@ leads: '++id, &siteKey, nameLower, createdAt, updatedAt, [status+createdAt], [in
 - Prefer small pure functions in `features/capture/extractors/*` that take a `Document` or string, so they're easy to test without the browser.
 - Don't add state-management libraries. React state plus Dexie live queries is enough.
 - Keep dependencies few. Ask before adding a runtime dependency that isn't in the stack list above.
-- UI: blue/slate palette, minimal animation, and statuses never shown by color alone (always include a label).
+- UI: slate neutrals plus a user-chosen accent, minimal animation, and statuses never shown by color alone (always include a label).
+
+## Design system
+
+- Tokens live in [assets/styles/globals.css](assets/styles/globals.css): CSS variables in `:root` and `.dark`, mapped to Tailwind with `@theme inline`. Use the semantic classes (`bg-primary`, `text-muted-foreground`, `border-border`, `bg-surface`). **Never hard-code hex colors or Tailwind palette colors** (`blue-600`, …) in components. The only exception is the fixed status dot colors in `constants/statuses.ts`.
+- **The accent is set by the user.** The default is `#2563eb`. `lib/theme.ts` sets `--accent` and `--accent-fg` at runtime; `--accent-fg` is white or near-black, whichever has more contrast. The hover, subtle and ring shades are calculated from the accent with `color-mix`. Text on an accent background always uses `text-primary-foreground`.
+- Dark mode uses neutral greys with a `#1a1a1a` page background. Scrollbars are 4px thumbs styled with `::-webkit-scrollbar` only; don't set `scrollbar-width` or `scrollbar-color`, because Chrome then ignores the webkit styles.
+- Logo: the "Stream" mark, three capsules in motion. It is abstract, with no letters, and its tones come from opacity so it works in any accent. The vector masters are in `assets/brand/`: the mark, the icon tile, and a heavier 16–32px version with thicker bars and wider gaps. In the UI, use `<Logo>`, `<LogoMark>` or `<Mark>` from `components/brand/logo.tsx`; the tile has **2px** corners and follows the user's accent. The toolbar icons `public/icon/{16,32,48,128}.png` are rendered from the masters in the default blue. Re-render them whenever a master changes.
+- Adding and editing leads happens in `Sheet` (`components/ui/sheet.tsx`, a right-side drawer built on Radix Dialog), using `LeadFormFields` from `components/leads/lead-form.tsx`. The popup uses the same form component.
+- Theme preferences (`{accent, mode}`) are saved in **localStorage** under `leadlet:theme`. That needs no permission, can be read before the first paint, and stays in sync across pages through the `storage` event. Each entrypoint renders through `mount()` from `lib/mount.tsx`, which applies the theme before React renders.
+- Size and shape: **2px radius everywhere**: buttons, inputs, dropdowns, menus, cards, badges and the logo tile (`rounded-control`, `rounded-box`, `rounded-card`, `rounded-item`; plain `rounded` is 2px too). Never add a larger radius. Controls are slim. Buttons are 30px tall by default (`md`), with `sm` 26px and `xs` 22px. Inputs and select triggers are 32px, and menu rows are 30px. Focus rings are 2px. Control text is 12.5px; secondary text is 12px or 11.5px. Font: Inter Variable, bundled locally through `@fontsource-variable/inter`.
+- Build on the primitives in `components/ui/` (`Button`, `Input`, `Textarea`, `Select`, `Combobox`, `Field`, `Badge`) rather than styling elements one at a time. **Never use a native `<select>`.** Use `Select` (Radix) for short fixed lists and `Combobox` (searchable, built on Radix Popover) for long ones such as industry. Shared option lists live in `components/leads/options.tsx`.
