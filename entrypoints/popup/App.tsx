@@ -104,7 +104,8 @@ function Capture({ tab }: { tab: SupportedTab }) {
   const existing = useLeadForWebsite(tab.origin);
   const [saved, setSaved] = useState<{ lead: Lead; fresh: boolean } | null>(null);
 
-  if (saved?.fresh) return <ExistingLead lead={saved.lead} fresh onOpenLead={openDashboard} />;
+  // After saving, follow the live record so status changes made here show at once.
+  if (saved?.fresh) return <ExistingLead lead={existing ?? saved.lead} fresh onOpenLead={openDashboard} />;
   if (existing === undefined) return <Loading />;
   const known = existing ?? saved?.lead;
   if (known) return <ExistingLead lead={known} fresh={false} tab={tab} onOpenLead={openDashboard} />;

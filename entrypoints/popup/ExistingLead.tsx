@@ -1,15 +1,17 @@
-import { CircleCheck, LayoutDashboard, LoaderCircle, RotateCw, ScanSearch } from 'lucide-react';
+import { ArrowUpRight, AtSign, Check, CircleCheck, Globe, LoaderCircle, Mail, Phone, RotateCw, ScanSearch, Tag } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
-import { StatusBadge } from '@/components/leads/status-badge';
+import { STATUS_OPTIONS } from '@/components/leads/options';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Select } from '@/components/ui/select';
 import { INDUSTRIES } from '@/constants/industries';
+import type { LeadStatus } from '@/constants/statuses';
 import { mergePicked, proposalSize, proposeUpdates, type LeadProposal } from '@/features/capture/compare';
 import { ScanSession } from '@/features/capture/scan-coordinator';
 import { describeError } from '@/features/leads/hooks';
 import { leadRepository } from '@/features/leads/repository';
 import type { Lead } from '@/features/leads/types';
-import { detectSocialPlatform, SOCIAL_LABELS } from '@/lib/socials';
+import { detectSocialPlatform, SOCIAL_LABELS, SOCIAL_PLATFORMS } from '@/lib/socials';
 import { displayHost } from '@/lib/urls';
 
 type Phase =
@@ -21,7 +23,12 @@ type Phase =
 
 type ListKey = 'phones' | 'emails' | 'socials';
 
-/** Already-saved site (PROJECT.md §3.2): status, View lead, and a rescan that proposes changes. */
+const addedFormat = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+
+/**
+ * A site that is already a lead (PROJECT.md §3.2), right after saving or on a later visit: what is
+ * saved, the status (changeable here), View lead, and a rescan that proposes only new details.
+ */
 export function ExistingLead({
   lead,
   fresh,
@@ -30,7 +37,7 @@ export function ExistingLead({
 }: {
   lead: Lead;
   fresh: boolean;
-  tab?: { tabId: number; origin: string };
+  tab?: { tabId: number; origin: string; host: string };
   onOpenLead: (id: number | undefined) => void;
 }) {
   const session = useRef<ScanSession | null>(null);
@@ -82,6 +89,16 @@ export function ExistingLead({
     }
   };
 
+  const changeStatus = async (status: LeadStatus) => {
+    if (lead.id === undefined) return;
+    setError(null);
+    try {
+      await leadRepository.updateStatus(lead.id, status);
+    } catch (err) {
+      setError(describeError(err));
+    }
+  };
+
   const toggle = (key: string) =>
     setPicked((prev) => {
       const next = new Set(prev);
@@ -91,81 +108,174 @@ export function ExistingLead({
     });
 
   const busy = phase.kind === 'scanning' || phase.kind === 'deep';
+  const banner =
+    phase.kind === 'updated'
+      ? {
+          title: 'Lead updated',
+          detail: phase.added ? `${phase.added} ${phase.added === 1 ? 'detail' : 'details'} added. Status unchanged.` : 'Nothing changed.',
+        }
+      : fresh
+        ? { title: 'Saved to Leads', detail: 'Set a status here, or open the lead to edit it.' }
+        : { title: 'Already in your leads', detail: `Added ${addedFormat.format(lead.createdAt)}. Rescan to look for new details.` };
 
   return (
     <>
-      <div className="flex flex-col items-center gap-3 px-8 pb-5 pt-8 text-center">
-        <span className="inline-flex size-9 items-center justify-center rounded-control bg-primary-subtle text-primary">
-          <CircleCheck className="size-4" />
-        </span>
-        <div className="space-y-1">
-          <p className="font-medium">
-            {phase.kind === 'updated' ? 'Lead updated' : fresh ? 'Saved to Leads' : 'Already saved'}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">{lead.name}</span> · {displayHost(lead.website)}
-          </p>
+      <div className="flex h-10 shrink-0 items-center gap-2 border-b bg-surface px-4">
+        <Globe className="size-3.5 text-muted-foreground" />
+        <span className="min-w-0 flex-1 truncate text-xs font-medium">{tab?.host ?? displayHost(lead.website)}</span>
+        <Badge variant="accent">
+          <Check className="size-3" strokeWidth={2.5} />
+          Saved
+        </Badge>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3.5">
+        <div role="status" className="flex items-center gap-3">
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-control bg-primary-subtle text-primary">
+            <CircleCheck className="size-4" />
+          </span>
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-[13px] font-medium leading-tight">{banner.title}</p>
+            <p className="text-[11.5px] leading-tight text-muted-foreground">{banner.detail}</p>
+          </div>
         </div>
-        <StatusBadge status={lead.status} />
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => onOpenLead(lead.id)}>
-            <LayoutDashboard />
-            View lead
-          </Button>
-          {!fresh && tab && phase.kind !== 'compare' ? (
-            <Button variant="ghost" size="sm" disabled={busy} onClick={() => void rescan(false)}>
-              {busy ? <LoaderCircle className="animate-spin" /> : <RotateCw />}
-              {busy ? 'Scanning…' : 'Rescan'}
-            </Button>
-          ) : null}
-        </div>
-        {phase.kind === 'failed' ? <p className="text-[11.5px] text-destructive">{phase.message}</p> : null}
-        {phase.kind === 'updated' ? (
-          <p className="text-[11.5px] text-muted-foreground">
-            {phase.added ? `${phase.added} ${phase.added === 1 ? 'change' : 'changes'} saved. Status unchanged.` : 'Nothing changed.'}
+
+        <LeadCard lead={lead} onStatus={(s) => void changeStatus(s)} />
+
+        {phase.kind === 'failed' ? <p className="mt-3 text-[11.5px] text-destructive">{phase.message}</p> : null}
+        {phase.kind === 'compare' ? <Proposal lead={lead} proposal={phase.proposal} picked={picked} onToggle={toggle} /> : null}
+        {error ? (
+          <p role="alert" className="mt-3 text-[11.5px] text-destructive">
+            {error}
           </p>
         ) : null}
       </div>
 
-      {phase.kind === 'compare' ? (
-        <Comparison
-          lead={lead}
-          proposal={phase.proposal}
-          picked={picked}
-          onToggle={toggle}
-          canDeepScan={phase.canDeepScan}
-          onDeepScan={() => void rescan(true)}
-          onUpdate={() => void update(phase.proposal)}
-          saving={saving}
-          error={error}
-        />
-      ) : null}
+      <footer className="flex h-12 shrink-0 items-center justify-between gap-2 border-t bg-background px-4">
+        {phase.kind === 'compare' ? (
+          <>
+            <Button variant="ghost" size="sm" disabled={!phase.canDeepScan} onClick={() => void rescan(true)}>
+              <ScanSearch />
+              Scan contact pages
+            </Button>
+            <Button
+              disabled={proposalSize(phase.proposal) === 0 || picked.size === 0 || saving}
+              onClick={() => void update(phase.proposal)}
+            >
+              Update lead
+            </Button>
+          </>
+        ) : (
+          <>
+            {!fresh && tab ? (
+              <Button variant="ghost" size="sm" disabled={busy} onClick={() => void rescan(false)} title="Look for details that aren’t saved yet">
+                {busy ? <LoaderCircle className="animate-spin" /> : <RotateCw />}
+                {busy ? 'Scanning…' : 'Rescan page'}
+              </Button>
+            ) : (
+              <span />
+            )}
+            <Button onClick={() => onOpenLead(lead.id)}>
+              View lead
+              <ArrowUpRight />
+            </Button>
+          </>
+        )}
+      </footer>
     </>
   );
 }
 
-function Comparison({
+/** The saved record at a glance: name, site, status, and each contact field. */
+function LeadCard({ lead, onStatus }: { lead: Lead; onStatus: (status: LeadStatus) => void }) {
+  const socials = SOCIAL_PLATFORMS.flatMap((p) => (lead.socials?.[p] ?? []).map((url) => ({ platform: p, url })));
+
+  return (
+    <div className="mt-3.5 rounded-card border">
+      <div className="flex items-center gap-3 border-b px-3 py-2.5">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-semibold" title={lead.name}>
+            {lead.name}
+          </p>
+          <p className="truncate text-[11.5px] text-muted-foreground">{displayHost(lead.website)}</p>
+        </div>
+        <Select
+          aria-label="Status"
+          className="h-7 w-[132px] shrink-0"
+          value={`${lead.status}`}
+          onValueChange={(v) => onStatus(Number(v) as LeadStatus)}
+          options={STATUS_OPTIONS}
+        />
+      </div>
+      <dl className="divide-y divide-border">
+        <Detail icon={<Phone />} label="Phone">
+          <Values values={lead.phones} />
+        </Detail>
+        <Detail icon={<Mail />} label="Email">
+          <Values values={lead.emails} />
+        </Detail>
+        <Detail icon={<AtSign />} label="Socials">
+          {socials.length ? (
+            <span className="flex flex-wrap gap-1">
+              {socials.map(({ platform, url }) => (
+                <Badge key={url} variant="outline" title={url}>
+                  {SOCIAL_LABELS[platform]}
+                </Badge>
+              ))}
+            </span>
+          ) : (
+            <Missing />
+          )}
+        </Detail>
+        <Detail icon={<Tag />} label="Industry">
+          {lead.industry ? INDUSTRIES[lead.industry] : <Missing />}
+        </Detail>
+      </dl>
+    </div>
+  );
+}
+
+function Detail({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-8 items-center gap-2 px-3 py-1.5 text-[12.5px]">
+      <dt className="flex w-[74px] shrink-0 items-center gap-1.5 text-[12px] text-muted-foreground [&_svg]:size-3.5">
+        {icon}
+        {label}
+      </dt>
+      <dd className="min-w-0 flex-1">{children}</dd>
+    </div>
+  );
+}
+
+function Values({ values }: { values: string[] | undefined }) {
+  const [first, ...rest] = values ?? [];
+  if (first === undefined) return <Missing />;
+  return (
+    <span className="flex min-w-0 items-center gap-1.5" title={values?.join('\n')}>
+      <span className="truncate tabular-nums">{first}</span>
+      {rest.length ? <span className="shrink-0 text-[11.5px] text-muted-foreground">+{rest.length} more</span> : null}
+    </span>
+  );
+}
+
+function Missing() {
+  return <span className="text-muted-foreground/70">Not saved</span>;
+}
+
+function Proposal({
   lead,
   proposal,
   picked,
   onToggle,
-  canDeepScan,
-  onDeepScan,
-  onUpdate,
-  saving,
-  error,
 }: {
   lead: Lead;
   proposal: LeadProposal;
   picked: Set<string>;
   onToggle: (key: string) => void;
-  canDeepScan: boolean;
-  onDeepScan: () => void;
-  onUpdate: () => void;
-  saving: boolean;
-  error: string | null;
 }) {
-  const empty = proposalSize(proposal) === 0;
+  if (proposalSize(proposal) === 0) {
+    return <p className="mt-3.5 text-center text-[12.5px] text-muted-foreground">Nothing new on this page.</p>;
+  }
   const lists: { key: ListKey; label: string }[] = [
     { key: 'phones', label: 'Phone' },
     { key: 'emails', label: 'Email' },
@@ -173,58 +283,36 @@ function Comparison({
   ];
 
   return (
-    <>
-      <div className="min-h-0 flex-1 overflow-y-auto border-t px-4 py-3.5">
-        {empty ? (
-          <p className="py-2 text-center text-[12.5px] text-muted-foreground">Nothing new found on this page.</p>
-        ) : (
-          <>
-            <p className="mb-2 text-xs font-medium text-muted-foreground">New on this page. Pick what to add:</p>
-            <div className="flex flex-col gap-0.5">
-              {proposal.name ? (
-                <PickRow checked={picked.has('name')} onChange={() => onToggle('name')} tag="Name">
-                  Replace <span className="text-muted-foreground line-through">{lead.name}</span> with {proposal.name}
-                </PickRow>
-              ) : null}
-              {lists.flatMap(({ key, label }) =>
-                proposal[key].map((v) => {
-                  const platform = key === 'socials' ? detectSocialPlatform(v) : null;
-                  return (
-                    <PickRow
-                      key={`${key}:${v}`}
-                      checked={picked.has(`${key}:${v}`)}
-                      onChange={() => onToggle(`${key}:${v}`)}
-                      tag={platform ? SOCIAL_LABELS[platform] : label}
-                    >
-                      {v}
-                    </PickRow>
-                  );
-                }),
-              )}
-              {proposal.industry ? (
-                <PickRow checked={picked.has('industry')} onChange={() => onToggle('industry')} tag="Industry">
-                  {INDUSTRIES[proposal.industry]}
-                </PickRow>
-              ) : null}
-            </div>
-          </>
+    <div className="mt-3.5">
+      <p className="mb-1.5 text-xs font-medium text-muted-foreground">New on this page. Pick what to add:</p>
+      <div className="flex flex-col gap-0.5">
+        {proposal.name ? (
+          <PickRow checked={picked.has('name')} onChange={() => onToggle('name')} tag="Name">
+            Replace <span className="text-muted-foreground line-through">{lead.name}</span> with {proposal.name}
+          </PickRow>
+        ) : null}
+        {lists.flatMap(({ key, label }) =>
+          proposal[key].map((v) => {
+            const platform = key === 'socials' ? detectSocialPlatform(v) : null;
+            return (
+              <PickRow
+                key={`${key}:${v}`}
+                checked={picked.has(`${key}:${v}`)}
+                onChange={() => onToggle(`${key}:${v}`)}
+                tag={platform ? SOCIAL_LABELS[platform] : label}
+              >
+                {v}
+              </PickRow>
+            );
+          }),
         )}
-        {error ? (
-          <p role="alert" className="mt-3 text-[11.5px] text-destructive">
-            {error}
-          </p>
+        {proposal.industry ? (
+          <PickRow checked={picked.has('industry')} onChange={() => onToggle('industry')} tag="Industry">
+            {INDUSTRIES[proposal.industry]}
+          </PickRow>
         ) : null}
       </div>
-      <footer className="flex h-12 shrink-0 items-center justify-between gap-2 border-t px-4">
-        <Button variant="ghost" size="sm" disabled={!canDeepScan} onClick={onDeepScan}>
-          <ScanSearch />
-          Scan contact pages
-        </Button>
-        <Button disabled={empty || picked.size === 0 || saving} onClick={onUpdate}>
-          Update lead
-        </Button>
-      </footer>
-    </>
+    </div>
   );
 }
 
