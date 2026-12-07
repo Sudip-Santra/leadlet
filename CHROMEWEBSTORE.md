@@ -41,7 +41,7 @@ Leadlet has no account, no servers and no analytics. Your leads are stored only 
 ```
 
 **Category**
-Productivity
+Productivity → Workflow and planning ("Productivity" is a group heading in the dashboard, not a selectable category)
 
 **Single Purpose**
 Save the public contact details of the business website you are viewing into a local lead list that you can manage and export.
