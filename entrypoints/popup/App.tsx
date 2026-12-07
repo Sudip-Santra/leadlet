@@ -1,9 +1,21 @@
-import { Globe, LayoutDashboard, Plus, ScanSearch, ShieldOff } from 'lucide-react';
+import { CircleCheck, Globe, LayoutDashboard, Plus, ScanSearch, ShieldOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Logo } from '@/components/brand/logo';
-import { canSaveDraft, emptyDraft, LeadFormFields, type LeadDraft } from '@/components/leads/lead-form';
+import {
+  canSaveDraft,
+  draftToInput,
+  emptyDraft,
+  LeadFormFields,
+  type DraftIssues,
+  type LeadDraft,
+} from '@/components/leads/lead-form';
+import { StatusBadge } from '@/components/leads/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { describeError, useLeadForWebsite } from '@/features/leads/hooks';
+import { DuplicateLeadError, leadRepository, LeadValidationError } from '@/features/leads/repository';
+import type { Lead } from '@/features/leads/types';
+import { displayHost } from '@/lib/urls';
 
 type TabInfo = { kind: 'loading' } | { kind: 'supported'; host: string; origin: string } | { kind: 'unsupported' };
 
@@ -68,11 +80,37 @@ function UnsupportedPage() {
 }
 
 function CaptureForm({ tab }: { tab: Exclude<TabInfo, { kind: 'unsupported' }> }) {
+  const origin = tab.kind === 'supported' ? tab.origin : undefined;
+  const existing = useLeadForWebsite(origin);
+  const [saved, setSaved] = useState<{ lead: Lead; fresh: boolean } | null>(null);
   const [draft, setDraft] = useState<LeadDraft>(() => emptyDraft());
+  const [issues, setIssues] = useState<DraftIssues>({});
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (tab.kind === 'supported') setDraft((d) => (d.website ? d : { ...d, website: tab.origin }));
-  }, [tab]);
+    if (origin) setDraft((d) => (d.website ? d : { ...d, website: origin }));
+  }, [origin]);
+
+  if (saved) return <SavedState lead={saved.lead} fresh={saved.fresh} />;
+  if (existing) return <SavedState lead={existing} fresh={false} />;
+
+  const save = async () => {
+    setSaving(true);
+    setIssues({});
+    setError(null);
+    try {
+      setSaved({ lead: await leadRepository.create(draftToInput(draft)), fresh: true });
+    } catch (err) {
+      if (err instanceof DuplicateLeadError) setSaved({ lead: err.existing, fresh: false });
+      else {
+        if (err instanceof LeadValidationError) setIssues(err.issues);
+        setError(describeError(err));
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <>
@@ -85,7 +123,12 @@ function CaptureForm({ tab }: { tab: Exclude<TabInfo, { kind: 'unsupported' }> }
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3.5">
-        <LeadFormFields draft={draft} onChange={setDraft} emptyPlaceholder="Not found" />
+        <LeadFormFields draft={draft} onChange={setDraft} issues={issues} emptyPlaceholder="Not found" />
+        {error ? (
+          <p role="alert" className="mt-3 text-[11.5px] text-destructive">
+            {error}
+          </p>
+        ) : null}
       </div>
 
       <footer className="flex h-12 shrink-0 items-center justify-between gap-2 border-t bg-background px-4">
@@ -93,11 +136,32 @@ function CaptureForm({ tab }: { tab: Exclude<TabInfo, { kind: 'unsupported' }> }
           <ScanSearch />
           Scan contact pages
         </Button>
-        <Button disabled={!canSaveDraft(draft)}>
+        <Button disabled={!canSaveDraft(draft) || saving || existing === undefined} onClick={() => void save()}>
           <Plus />
           Add to Leads
         </Button>
       </footer>
     </>
+  );
+}
+
+function SavedState({ lead, fresh }: { lead: Lead; fresh: boolean }) {
+  return (
+    <div className="flex flex-col items-center gap-3 px-8 py-10 text-center">
+      <span className="inline-flex size-9 items-center justify-center rounded-control bg-primary-subtle text-primary">
+        <CircleCheck className="size-4" />
+      </span>
+      <div className="space-y-1">
+        <p className="font-medium">{fresh ? 'Saved to Leads' : 'Already saved'}</p>
+        <p className="text-xs text-muted-foreground">
+          <span className="font-medium text-foreground">{lead.name}</span> · {displayHost(lead.website)}
+        </p>
+      </div>
+      <StatusBadge status={lead.status} />
+      <Button variant="outline" size="sm" onClick={openDashboard}>
+        <LayoutDashboard />
+        View leads
+      </Button>
+    </div>
   );
 }

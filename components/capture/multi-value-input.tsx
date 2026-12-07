@@ -16,6 +16,7 @@ export function MultiValueInput({
   adornment,
   isInvalid,
   hint,
+  error,
 }: {
   label: string;
   values: string[];
@@ -28,6 +29,7 @@ export function MultiValueInput({
   /** Marks a non-empty row invalid. */
   isInvalid?: (value: string) => boolean;
   hint?: ReactNode;
+  error?: string;
 }) {
   const rows = values.length ? values : [''];
 
@@ -38,6 +40,7 @@ export function MultiValueInput({
     <Field
       label={label}
       hint={hint}
+      error={error}
       action={
         <Button variant="link" size="xs" onClick={() => onChange([...rows, ''])} className="text-xs">
           <Plus />

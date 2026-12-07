@@ -10,6 +10,7 @@ export function Field({
   label,
   htmlFor,
   hint,
+  error,
   action,
   children,
   className,
@@ -17,6 +18,8 @@ export function Field({
   label: string;
   htmlFor?: string;
   hint?: ReactNode;
+  /** Validation message; replaces the hint while present. */
+  error?: string;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -28,7 +31,13 @@ export function Field({
         {action}
       </div>
       {children}
-      {hint ? <p className="text-[11.5px] text-muted-foreground">{hint}</p> : null}
+      {error ? (
+        <p role="alert" className="text-[11.5px] text-destructive">
+          {error}
+        </p>
+      ) : hint ? (
+        <p className="text-[11.5px] text-muted-foreground">{hint}</p>
+      ) : null}
     </div>
   );
 }
