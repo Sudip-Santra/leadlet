@@ -1,9 +1,8 @@
 import { Plus, X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
-import { cn } from '@/lib/utils';
 
 /** Editable list of strings (phones, emails, social links). Always renders at least one row. */
 export function MultiValueInput({
@@ -49,38 +48,70 @@ export function MultiValueInput({
       }
     >
       <div className="flex flex-col gap-1.5">
-        {rows.map((value, i) => {
-          const removable = rows.length > 1;
-          const extra = value.trim() ? adornment?.(value) : null;
-          return (
-            <div key={i} className="relative">
-              <Input
-                type={type}
-                value={value}
-                placeholder={placeholder}
-                aria-label={`${label} ${i + 1}`}
-                aria-invalid={value.trim() !== '' && isInvalid?.(value) ? true : undefined}
-                onChange={(e) => update(i, e.target.value)}
-                className={cn(removable && 'pr-8', extra && (removable ? 'pr-28' : 'pr-22'))}
-              />
-              <div className="absolute inset-y-0 right-[3px] flex items-center gap-1">
-                {extra}
-                {removable ? (
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={`Remove ${label.toLowerCase()} ${i + 1}`}
-                    onClick={() => remove(i)}
-                    className="text-muted-foreground"
-                  >
-                    <X />
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-          );
-        })}
+        {rows.map((value, i) => (
+          <Row
+            key={i}
+            value={value}
+            type={type}
+            placeholder={placeholder}
+            label={`${label} ${i + 1}`}
+            invalid={value.trim() !== '' && (isInvalid?.(value) ?? false)}
+            extra={value.trim() ? adornment?.(value) : null}
+            onChange={(v) => update(i, v)}
+            onRemove={rows.length > 1 ? () => remove(i) : undefined}
+          />
+        ))}
       </div>
     </Field>
+  );
+}
+
+function Row({
+  value,
+  type,
+  placeholder,
+  label,
+  invalid,
+  extra,
+  onChange,
+  onRemove,
+}: {
+  value: string;
+  type: string;
+  placeholder?: string;
+  label: string;
+  invalid: boolean;
+  extra: ReactNode;
+  onChange: (value: string) => void;
+  onRemove?: () => void;
+}) {
+  // Text must not run under the badges/remove button, whose width varies.
+  const trailing = useRef<HTMLDivElement>(null);
+  const [padRight, setPadRight] = useState<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const w = trailing.current?.offsetWidth ?? 0;
+    setPadRight(w ? w + 8 : undefined);
+  });
+
+  return (
+    <div className="relative">
+      <Input
+        type={type}
+        value={value}
+        placeholder={placeholder}
+        aria-label={label}
+        aria-invalid={invalid || undefined}
+        onChange={(e) => onChange(e.target.value)}
+        style={padRight ? { paddingRight: padRight } : undefined}
+      />
+      <div ref={trailing} className="absolute inset-y-0 right-[3px] flex items-center gap-1">
+        {extra}
+        {onRemove ? (
+          <Button variant="ghost" size="icon-sm" aria-label={`Remove ${label.toLowerCase()}`} onClick={onRemove} className="text-muted-foreground">
+            <X />
+          </Button>
+        ) : null}
+      </div>
+    </div>
   );
 }

@@ -43,7 +43,7 @@ features/leads/repository.ts  --Dexie-->  IndexedDB "Leadlet"  <--  dashboard (e
 - **The popup coordinates scans.** If the popup closes, the scan is dropped; that's acceptable. The background service worker does almost nothing in MVP, so don't move scan logic into it. It has no DOMParser and can be shut down at any moment.
 - **The injected extractor** is a self-contained bundled script, injected with `chrome.scripting.executeScript({ files })`. It must not depend on closures or imports from the popup. It returns plain, serializable candidate objects.
 - **The repository is the only code that touches Dexie.** UI code, the extractor and the export code call repository methods. Content scripts and injected code never touch the database.
-- Folder layout: `entrypoints/` (background, popup, dashboard), `features/{capture,leads,export}`, `lib/` (db, messaging, urls, socials), `constants/` (industries, statuses), `components/{ui,capture,leads}`, `tests/{fixtures,unit,e2e}`.
+- Folder layout: `entrypoints/` (background, popup, dashboard, and `extractor.ts`: the unlisted script injected as `/extractor.js`), `features/{capture,leads,export}`, `lib/` (db, messaging, urls, socials), `constants/` (industries, statuses), `components/{ui,capture,leads}`, `tests/{fixtures,unit,e2e}`.
 
 ## Data model rules
 

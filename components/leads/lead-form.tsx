@@ -1,4 +1,12 @@
 import { useId } from 'react';
+import {
+  ConfidenceTag,
+  evidenceKey,
+  findCandidate,
+  Suggestions,
+  type EvidenceField,
+  type ScanEvidence,
+} from '@/components/capture/evidence';
 import { MultiValueInput } from '@/components/capture/multi-value-input';
 import { Combobox } from '@/components/ui/combobox';
 import { Badge } from '@/components/ui/badge';
@@ -70,6 +78,7 @@ export function LeadFormFields({
   onChange,
   emptyPlaceholder = '',
   issues = {},
+  evidence,
 }: {
   draft: LeadDraft;
   onChange: (next: LeadDraft) => void;
@@ -77,13 +86,43 @@ export function LeadFormFields({
   issues?: DraftIssues;
   /** Shown in empty fields, e.g. "Not found" after a scan. */
   emptyPlaceholder?: string;
+  /** Scan candidates (capture popup only): confidence tags and "Also found" alternatives. */
+  evidence?: ScanEvidence;
 }) {
   const id = useId();
   const set = <K extends keyof LeadDraft>(key: K, value: LeadDraft[K]) => onChange({ ...draft, [key]: value });
 
+  const tag = (field: EvidenceField, value: string) => {
+    const c = findCandidate(evidence, field, value);
+    return c ? <ConfidenceTag candidate={c} /> : null;
+  };
+  /** Candidates not already in the form, for one-click adding. */
+  const alternatives = (field: EvidenceField, current: string[], max: number) => {
+    if (!evidence) return [];
+    const have = new Set(current.filter((v) => v.trim()).map((v) => evidenceKey(field, v)));
+    return evidence[field]
+      // Title fragments and the hostname make poor alternative names.
+      .filter((c) => field !== 'names' || c.confidence !== 'low')
+      .map((c) => c.value)
+      .filter((v) => !have.has(evidenceKey(field, v)))
+      .slice(0, max);
+  };
+  const chips = (values: string[], onPick: (v: string) => void, label?: string) =>
+    values.length ? <Suggestions values={values} onPick={onPick} label={label} /> : undefined;
+  const addTo = (key: 'phones' | 'emails' | 'socials', value: string) => {
+    const kept = draft[key].filter((v) => v.trim());
+    set(key, [...kept, value]);
+  };
+
   return (
     <div className="flex flex-col gap-3">
-      <Field label="Business name" htmlFor={`${id}-name`} error={issues.name}>
+      <Field
+        label="Business name"
+        htmlFor={`${id}-name`}
+        error={issues.name}
+        action={tag('names', draft.name)}
+        hint={chips(alternatives('names', [draft.name], 3), (v) => set('name', v), 'Other names')}
+      >
         <Input
           id={`${id}-name`}
           value={draft.name}
@@ -106,6 +145,8 @@ export function LeadFormFields({
         type="tel"
         values={draft.phones}
         onChange={(v) => set('phones', v)}
+        adornment={(v) => tag('phones', v)}
+        hint={chips(alternatives('phones', draft.phones, 4), (v) => addTo('phones', v))}
         placeholder={emptyPlaceholder || '+91 98765 43210'}
         addLabel="Add"
       />
@@ -115,6 +156,8 @@ export function LeadFormFields({
         type="email"
         values={draft.emails}
         onChange={(v) => set('emails', v)}
+        adornment={(v) => tag('emails', v)}
+        hint={chips(alternatives('emails', draft.emails, 4), (v) => addTo('emails', v))}
         placeholder={emptyPlaceholder || 'hello@example.com'}
         addLabel="Add"
       />
@@ -124,13 +167,17 @@ export function LeadFormFields({
         type="url"
         values={draft.socials}
         onChange={(v) => set('socials', v)}
+        hint={chips(alternatives('socials', draft.socials, 4), (v) => addTo('socials', v))}
         placeholder={emptyPlaceholder || 'https://instagram.com/yourbusiness'}
         addLabel="Add"
         isInvalid={isUnsupportedSocial}
         adornment={(v) => {
           const platform = detectSocialPlatform(v);
           return platform ? (
-            <Badge variant="accent">{SOCIAL_LABELS[platform]}</Badge>
+            <>
+              {tag('socials', v)}
+              <Badge variant="accent">{SOCIAL_LABELS[platform]}</Badge>
+            </>
           ) : (
             <Badge variant="outline">Unsupported</Badge>
           );
