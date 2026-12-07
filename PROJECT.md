@@ -281,11 +281,11 @@ export const db = new LeadletDB();
 
 ### Capacity estimates
 
-| Leads | Raw data at 0.5–1 KB each |
+| Leads | Raw data at 0.5-1 KB each |
 |---:|---:|
-| 1,000 | 0.5–1 MB |
-| 10,000 | 5–10 MB |
-| 100,000 | 50–100 MB |
+| 1,000 | 0.5-1 MB |
+| 10,000 | 5-10 MB |
+| 100,000 | 50-100 MB |
 
 Actual IndexedDB usage includes indexes, serialization and database overhead. These are estimates, not benchmarks or guaranteed quotas. Use navigator.storage.estimate() for origin-wide estimates where available and handle QuotaExceededError. Do not request unlimitedStorage unless measured usage warrants it. Do not compress individual records in MVP; it would complicate search and updates for little practical benefit.
 

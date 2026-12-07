@@ -61,7 +61,7 @@ export function DataSection() {
       >
         <Row label="Storage">
           <p className="pt-1.5 text-[12.5px]">
-            {count ?? '–'} {count === 1 ? 'lead' : 'leads'}
+            {count ?? '-'} {count === 1 ? 'lead' : 'leads'}
             {usage ? <span className="text-muted-foreground"> · about {usage} used by Leadlet</span> : null}
           </p>
         </Row>

@@ -26,7 +26,7 @@ const PAGE_SIZE = 25;
 const SORT_OPTIONS: SelectOption<LeadSort>[] = [
   { value: 'newest', label: 'Newest first' },
   { value: 'oldest', label: 'Oldest first' },
-  { value: 'name', label: 'Name A–Z' },
+  { value: 'name', label: 'Name A-Z' },
 ];
 const STATUS_FILTER_OPTIONS: SelectOption<StatusValue | ''>[] = [{ value: '', label: 'All statuses' }, ...STATUS_OPTIONS];
 const INDUSTRY_FILTER_OPTIONS: SelectOption<IndustryKey | ''>[] = [{ value: '', label: 'All industries' }, ...INDUSTRY_OPTIONS];
@@ -124,7 +124,7 @@ export function LeadsView() {
         <div>
           <h1 className="text-lg font-semibold tracking-[-0.01em]">Leads</h1>
           <p className="text-xs text-muted-foreground">
-            {total ?? '–'} {total === 1 ? 'record' : 'records'} · stored locally in this browser
+            {total ?? '-'} {total === 1 ? 'record' : 'records'} · stored locally in this browser
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -457,7 +457,7 @@ function RowActions({ name, onView, onEdit, onDelete }: { name: string; onView: 
 }
 
 function Muted() {
-  return <span className="text-muted-foreground/60">—</span>;
+  return <span className="text-muted-foreground/60">-</span>;
 }
 
 function Pagination({
@@ -477,7 +477,7 @@ function Pagination({
   return (
     <div className="flex h-11 items-center justify-between border-t px-3 text-xs text-muted-foreground">
       <span className="tabular-nums">
-        {from}–{from + shown - 1} of {total}
+        {from}-{from + shown - 1} of {total}
       </span>
       {pageCount > 1 ? (
         <div className="flex items-center gap-1">

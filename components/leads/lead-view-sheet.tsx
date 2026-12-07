@@ -161,5 +161,5 @@ function SafeLink({ href, className, title, children }: { href: string; classNam
 }
 
 function Muted() {
-  return <span className="text-muted-foreground/60">—</span>;
+  return <span className="text-muted-foreground/60">-</span>;
 }

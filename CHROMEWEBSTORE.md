@@ -1,4 +1,4 @@
-# Chrome Web Store Listing — Leadlet
+# Chrome Web Store Listing - Leadlet
 
 > Last Updated: 2026-12-07
 
@@ -95,13 +95,13 @@ the privacy policy.
 | Data Type | Handled? | Transmitted Off-Device? | Purpose | Shared with Third Parties? |
 |-----------|-----------|------------------------|---------|---------------------------|
 | Personally identifiable info | Yes: business names, phone numbers, emails the user saves | No | The user's lead list | No |
-| Health info | No | – | – | – |
-| Financial info | No | – | – | – |
-| Authentication info | No | – | – | – |
-| Personal communications | No | – | – | – |
-| Location | No (postal addresses are not captured) | – | – | – |
-| Web history | No (no record of visited or scanned pages) | – | – | – |
-| User activity | No | – | – | – |
+| Health info | No | - | - | - |
+| Financial info | No | - | - | - |
+| Authentication info | No | - | - | - |
+| Personal communications | No | - | - | - |
+| Location | No (postal addresses are not captured) | - | - | - |
+| Web history | No (no record of visited or scanned pages) | - | - | - |
+| User activity | No | - | - | - |
 | Website content | Yes: contact details read from the page the user scans | No | Pre-filling the lead form | No |
 
 ### Data Use Certification

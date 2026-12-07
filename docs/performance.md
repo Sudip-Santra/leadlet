@@ -27,19 +27,19 @@ pnpm build && pnpm test:perf     # results: test-results/perf.json
 | Current-page scan, fixture business page | < 1 s | **2 ms** |
 | Current-page scan, 595 KB synthetic page (3,000 blocks of number-like noise) | < 1 s | **151 ms** |
 | Deeper scan, 2 same-origin pages (excl. network) | ≤ 20 s deadline | **14 ms** |
-| Dashboard first page, 10,000 leads | < 500 ms | **330–400 ms** |
-| Dashboard first paint, empty database (baseline) | – | 99 ms |
-| Search over 10,000 leads, incl. 200 ms input debounce | – | ~650 ms |
+| Dashboard first page, 10,000 leads | < 500 ms | **330-400 ms** |
+| Dashboard first paint, empty database (baseline) | - | 99 ms |
+| Search over 10,000 leads, incl. 200 ms input debounce | - | ~650 ms |
 | Save one lead with 10,000 stored: click → committed | < 200 ms | **17 ms** |
 | Save one lead with 10,000 stored: click → sheet closing | < 200 ms | **40 ms** |
-| Storage used at 10,000 leads | – | ~4 MB (~415 bytes per lead) |
+| Storage used at 10,000 leads | - | ~4 MB (~415 bytes per lead) |
 
 Under heavy background load on the same machine the dashboard first page was measured at ~380 ms
-after the fixes below. Before them it was 668–888 ms.
+after the fixes below. Before them it was 668-888 ms.
 
 ## What the measurements changed
 
-1. **Counting is linear in Chromium.** `IDBIndex.count()` over 10,000 rows took 80–270 ms, and the
+1. **Counting is linear in Chromium.** `IDBIndex.count()` over 10,000 rows took 80-270 ms, and the
    dashboard waited for it before reading its 25 rows (~1 ms). Rows now render without waiting for
    any count: unfiltered views use the whole-store count (cheaper, and already needed for the
    header), fetched separately; filtered views make one pass that yields both the page and the total.

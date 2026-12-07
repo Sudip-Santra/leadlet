@@ -187,7 +187,7 @@ test(`dashboard with ${LEADS.toLocaleString('en')} leads`, async ({ dashboard })
     loads.push((await probe(dashboard)).shownAt ?? NaN);
   }
   results['dashboard: first page, 10k leads (ms)'] = median(loads);
-  await expect(dashboard.getByText(`1–25 of ${LEADS.toLocaleString('en')}`).or(dashboard.getByText(`1–25 of ${LEADS}`))).toBeVisible();
+  await expect(dashboard.getByText(`1-25 of ${LEADS.toLocaleString('en')}`).or(dashboard.getByText(`1-25 of ${LEADS}`))).toBeVisible();
 
   // Free-text search is a filtered scan (PROJECT.md §18); this includes the 200 ms input debounce.
   const searches: number[] = [];
@@ -195,10 +195,10 @@ test(`dashboard with ${LEADS.toLocaleString('en')} leads`, async ({ dashboard })
     const target = `b0${1234 + i * 1111}.example`;
     const box = dashboard.getByLabel('Search leads');
     await box.fill('');
-    await expect(dashboard.getByText('1–1 of 1')).toBeHidden();
+    await expect(dashboard.getByText('1-1 of 1')).toBeHidden();
     const t0 = Date.now();
     await box.fill(target);
-    await expect(dashboard.getByText('1–1 of 1')).toBeVisible();
+    await expect(dashboard.getByText('1-1 of 1')).toBeVisible();
     searches.push(Date.now() - t0);
   }
   results['dashboard: search 10k, incl. 200 ms debounce (ms)'] = median(searches);

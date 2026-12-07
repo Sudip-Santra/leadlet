@@ -134,8 +134,8 @@ test('paginates 25 rows per page', async ({ dashboard }) => {
     });
   });
   await dashboard.reload();
-  await expect(dashboard.getByText('1–25 of 30')).toBeVisible();
+  await expect(dashboard.getByText('1-25 of 30')).toBeVisible();
   await dashboard.getByRole('button', { name: 'Next page' }).click();
-  await expect(dashboard.getByText('26–30 of 30')).toBeVisible();
+  await expect(dashboard.getByText('26-30 of 30')).toBeVisible();
   await expect(row(dashboard, 'Lead 00')).toBeVisible();
 });
