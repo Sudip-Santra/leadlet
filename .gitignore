@@ -1,0 +1,17 @@
+node_modules/
+.output/
+.wxt/
+dist/
+*.zip
+coverage/
+test-results/
+playwright-report/
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+*.log
+.vscode/*
+!.vscode/extensions.json
+.claude/settings.local.json
