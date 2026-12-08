@@ -46,13 +46,16 @@ Capture and manage business leads directly from websites.
 
 **Description**
 
+> Don't list social networks or other brand names one after another here: the first submission was
+> rejected for exactly that (see Rejection History). Say "social media profiles" instead.
+
 ```
 Leadlet saves a business's public contact details from its website into a lead list that stays in your browser.
 
 Open a business website and click the Leadlet button. Leadlet finds the business name, phone numbers, email addresses and social media profiles shown on the page and puts them in a form for you to check. Edit anything, set a status, and save. If the page doesn't show everything, click "Scan contact pages" and Leadlet will also look at up to three pages of the same site, such as Contact and About.
 
 Features
-• Finds phone numbers, email addresses and Instagram, Facebook, LinkedIn, X, YouTube, WhatsApp, Pinterest and TikTok profiles
+• Finds phone numbers, email addresses and links to the business's social media profiles
 • Suggests the business's industry, and leaves it blank when unsure
 • Never invents details: anything it can't find stays empty for you to fill in
 • Recognises sites you've already saved, and on a rescan lets you pick which new details to add
@@ -226,7 +229,7 @@ All data stays in the browser. chrome:// pages can't be scanned.
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.0.0 | 2026-12-07 | First release: one-click capture with an optional deeper scan, editable preview, duplicate detection and rescan-merge, dashboard (search, filters, statuses), CSV export, JSON backup/restore. | Draft |
+| 1.0.0 | 2026-12-07 | First release: one-click capture with an optional deeper scan, editable preview, duplicate detection and rescan-merge, dashboard (search, filters, statuses), CSV export, JSON backup/restore. | Rejected 2026-12-08 (description keywords), resubmitted with a fixed description |
 
 ## Review Notes
 
@@ -236,4 +239,7 @@ All data stays in the browser. chrome:// pages can't be scanned.
 - The name "Leadlet", its trademark status and the store listing's availability have not been checked (PROJECT.md §18).
 
 ### Rejection History
-None yet.
+
+| Date | Reference | Policy | What was flagged | Fix |
+|---|---|---|---|---|
+| 2026-12-08 | Yellow Argon | Spam and placement in the Store: excessive keywords in the description | "Instagram, Facebook, LinkedIn, X, YouTube, WhatsApp, Pinterest and TikTok profiles" | Replaced with "links to the business's social media profiles". No code change; same package resubmitted |
