@@ -196,19 +196,18 @@ keep it in step with [docs/privacy-policy.md](docs/privacy-policy.md) in this re
 
 **Username / password**: not needed. Leadlet has no account or sign-in.
 
-**Additional instructions**
+**Additional instructions** (max 500 characters; this is 493)
 
 ```
-No account, login or setup is needed.
+No account or login needed.
 
-1. Open any business website that lists its contact details, for example a local shop, clinic or studio.
-2. Click the Leadlet button in the toolbar. The popup scans the page and shows the business name, phone numbers, emails and social profiles it found in an editable form.
-3. Optional: click "Scan contact pages" to also read up to 3 pages of the same site (Contact, About).
-4. Click "Add to Leads". The popup shows "Saved to Leads".
-5. Click "Dashboard" in the popup to see the saved lead, change its status, edit or delete it, and export CSV or a JSON backup under Settings.
+1. Open any business website that lists its contact details.
+2. Click the Leadlet toolbar button. It scans the page and shows the name, phones, emails and social profiles in an editable form.
+3. Optional: click "Scan contact pages" to read up to 3 pages of the same site.
+4. Click "Add to Leads".
+5. Click "Dashboard" to view, edit, filter and delete leads. Settings has CSV export and JSON backup.
 
-On pages that can't be scanned (chrome://, the Chrome Web Store, local files) the popup explains why and links to the dashboard.
-All data stays in the browser's IndexedDB; the extension makes no network requests except the same-site page fetches of "Scan contact pages".
+All data stays in the browser. chrome:// pages can't be scanned.
 ```
 
 ---
