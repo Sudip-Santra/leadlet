@@ -1,20 +1,50 @@
 # Chrome Web Store Listing - Leadlet
 
-> Last Updated: 2026-12-07
+> Last Updated: 2026-12-08
 
-Everything needed for the Chrome Developer Dashboard, kept next to the code. Update it whenever the
+Every answer for the Chrome Web Store Developer Dashboard, kept next to the code and in the same order
+as the dashboard's tabs, so each value can be copied straight into the form. Update it whenever the
 manifest, permissions, data handling or user-facing features change. Not shipped in the package
 (`pnpm zip` packages `.output/chrome-mv3` only).
 
-## Store Listing
+**Quick links**
 
-**Extension Name**
+| | |
+|---|---|
+| Website (homepage) | https://leadlet.intalix.in |
+| Privacy policy | https://leadlet.intalix.in/privacy |
+| Support | https://github.com/Sudip-Santra/leadlet/issues |
+| Source code | https://github.com/Sudip-Santra/leadlet |
+| Contact email | intalix2025@gmail.com |
+
+**Before you submit:** the website must be live, because the reviewer opens the privacy policy and
+homepage links. Check that https://leadlet.intalix.in/privacy loads.
+
+---
+
+## 1. Package
+
+Upload the zip from `pnpm zip` (in `.output/`). Run the full check first:
+
+```sh
+pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm test:e2e && pnpm zip
+```
+
+The version shown in the store comes from `package.json` (currently **1.0.0**).
+
+---
+
+## 2. Store listing tab
+
+### Product details
+
+**Title** (from the package)
 Leadlet
 
-**Short Description** (≤132 chars; matches the manifest)
+**Summary** (from the package; ≤132 characters, matches the manifest)
 Capture and manage business leads directly from websites.
 
-**Detailed Description**
+**Description**
 
 ```
 Leadlet saves a business's public contact details from its website into a lead list that stays in your browser.
@@ -38,29 +68,33 @@ How to use it
 
 Privacy
 Leadlet has no account, no servers and no analytics. Your leads are stored only in your browser and are never sent to the developer or anyone else. Leadlet reads a page only when you click its button, and only the website you're on.
+
+Learn more: https://leadlet.intalix.in
+Privacy policy: https://leadlet.intalix.in/privacy
 ```
 
 **Category**
-Productivity → Workflow and planning ("Productivity" is a group heading in the dashboard, not a selectable category)
+Productivity → **Workflow and planning** ("Productivity" is a group heading in the dashboard, not a selectable category)
 
-**Single Purpose**
-Save the public contact details of the business website you are viewing into a local lead list that you can manage and export.
-
-**Primary Language**
+**Language**
 English
 
-## Graphics & Assets
+### Graphic assets
 
-| Asset | Dimensions | Status | Filename |
-|-------|-----------|--------|----------|
-| Store Icon | 128×128 PNG | ✅ Ready | `public/icon/128.png` |
+| Asset | Size | Status | File |
+|-------|------|--------|------|
+| Store icon | 128×128 PNG | ✅ Ready | `public/icon/128.png` |
 | Screenshot 1 | 1280×800 | ✅ Ready | `store-assets/screenshot-1-capture.png` |
 | Screenshot 2 | 1280×800 | ✅ Ready | `store-assets/screenshot-2-dashboard.png` |
 | Screenshot 3 | 1280×800 | ✅ Ready | `store-assets/screenshot-3-edit-dark.png` |
 | Screenshot 4 | 1280×800 | ✅ Ready | `store-assets/screenshot-4-settings.png` |
-| Small Promo Tile | 440×280 | ✅ Ready | `store-assets/promo-small-440x280.png` |
+| Small promo tile | 440×280 | ✅ Ready | `store-assets/promo-small-440x280.png` |
+| Marquee promo tile | 1400×560 | Optional, not made | - |
+| Global promo video | YouTube link | Optional, none | - |
 
-### Screenshot Notes
+Upload the screenshots in the order above.
+
+**Screenshot notes**
 1. The popup open on a business website, with the name, phones, emails and social profiles it found.
 2. The dashboard with a page of leads, statuses visible, light mode.
 3. Dark mode, editing a lead in the side sheet.
@@ -68,63 +102,126 @@ English
 
 All are rendered from the production build by `pnpm build && pnpm store:screenshots`
 (`tests/store/screenshots.spec.ts`). Re-run it whenever the UI changes. Every business is made up
-(`.example` domains, UK drama-range phone numbers 020 7946 0xxx). The demo website is
-`store-assets/demo-site.html`. Screenshot 1 is a composite: Chrome automation can't open the real
+(`.example` domains, UK drama-range phone numbers 020 7946 0xxx); the demo business is Sudip Studio
+(`store-assets/demo-site.html`). Screenshot 1 is a composite: Chrome automation can't open the real
 toolbar popup, so the real popup page (fed a real scan of the demo site) is placed where Chrome
 shows it.
 
-## Permissions Justification
+### Additional fields
 
-| Permission | Type | Justification |
-|------------|------|---------------|
-| `activeTab` | permissions | When the user clicks the Leadlet toolbar button, Leadlet reads the business contact details (name, phone numbers, email addresses, social profile links) shown on the page in that tab, so the user can review and save them. Access is limited to that one tab, starts only with the user's click, and ends when the tab navigates away. Leadlet has no other access to websites. |
-| `scripting` | permissions | Runs Leadlet's own bundled contact-finder in the tab the user clicked Leadlet on (access granted by `activeTab`). If the user then clicks "Scan contact pages", the same script reads up to 3 pages of that same website (e.g. Contact, About), without cookies, to find details missing from the current page. No code is downloaded and no other sites are accessed. |
+| Field | Answer |
+|---|---|
+| **Official URL** | Leave as *None* for now. To show "leadlet.intalix.in" as a verified site on the listing, first verify the domain in [Google Search Console](https://search.google.com/search-console) with the same Google account as the developer account, then pick it here |
+| **Homepage URL** | https://leadlet.intalix.in |
+| **Support URL** | https://github.com/Sudip-Santra/leadlet/issues |
+| **Mature content** | No |
 
-No host permissions, no content scripts, no background access to pages.
+---
 
-**Remote code:** No. All code is bundled in the package.
+## 3. Privacy practices tab
 
-## Privacy & Data Use
+### Single purpose
 
-### Data Collection
+```
+Save the public contact details of the business website you are viewing into a local lead list that you can manage and export.
+```
+
+### Permission justification
+
+**activeTab**
+
+```
+When the user clicks the Leadlet toolbar button, Leadlet reads the business contact details (name, phone numbers, email addresses, social profile links) shown on the page in that tab, so the user can review and save them. Access is limited to that one tab, starts only with the user's click, and ends when the tab navigates away. Leadlet has no other access to websites.
+```
+
+**scripting**
+
+```
+Runs Leadlet's own bundled contact-finder in the tab the user clicked Leadlet on (access granted by activeTab). If the user then clicks "Scan contact pages", the same script reads up to 3 pages of that same website (e.g. Contact, About), without cookies, to find details missing from the current page. No code is downloaded and no other sites are accessed.
+```
+
+**Host permissions**: none requested, so there's nothing to justify. No content scripts, no background access to pages.
+
+### Remote code
+
+**Are you using remote code?** → **No, I am not using remote code.**
+
+```
+All JavaScript is bundled in the package. Leadlet does not load or run code from any server, and pages fetched during "Scan contact pages" are parsed as text only; their scripts are never run.
+```
+
+### Data usage
 
 Leadlet handles user data only on the user's device. Nothing is transmitted to the developer or any
-third party. Declare the categories below as handled, with the certifications, so the form matches
-the privacy policy.
+third party. Tick the categories below as handled, with all three certifications, so the form
+matches the privacy policy.
 
-| Data Type | Handled? | Transmitted Off-Device? | Purpose | Shared with Third Parties? |
-|-----------|-----------|------------------------|---------|---------------------------|
-| Personally identifiable info | Yes: business names, phone numbers, emails the user saves | No | The user's lead list | No |
-| Health info | No | - | - | - |
-| Financial info | No | - | - | - |
-| Authentication info | No | - | - | - |
-| Personal communications | No | - | - | - |
-| Location | No (postal addresses are not captured) | - | - | - |
-| Web history | No (no record of visited or scanned pages) | - | - | - |
-| User activity | No | - | - | - |
-| Website content | Yes: contact details read from the page the user scans | No | Pre-filling the lead form | No |
+| Category in the form | Tick? | What Leadlet handles | Leaves the device? |
+|---|---|---|---|
+| Personally identifiable information | ✅ Yes | Business names, phone numbers and emails the user saves | No |
+| Health information | No | - | - |
+| Financial and payment information | No | - | - |
+| Authentication information | No | - | - |
+| Personal communications | No | - | - |
+| Location | No | Postal addresses are not captured | - |
+| Web history | No | No record of visited or scanned pages | - |
+| User activity | No | - | - |
+| Website content | ✅ Yes | Contact details read from the page the user scans | No |
 
-### Data Use Certification
-- [x] Data is NOT sold to third parties
-- [x] Data is NOT used for purposes unrelated to the extension's core functionality
-- [x] Data is NOT used for creditworthiness or lending purposes
+**Certifications** (tick all three):
+- [x] I do not sell or transfer user data to third parties, outside of the approved use cases
+- [x] I do not use or transfer user data for purposes that are unrelated to my item's single purpose
+- [x] I do not use or transfer user data to determine creditworthiness or for lending purposes
 
-## Privacy Policy
+### Privacy policy
 
-**Privacy Policy URL**: https://github.com/Sudip-Santra/leadlet/blob/main/docs/privacy-policy.md
-(source: [docs/privacy-policy.md](docs/privacy-policy.md); keep the repository public and the file at this path).
+**Privacy policy URL**: https://leadlet.intalix.in/privacy
 
-## Distribution
+The page's source is `privacy/index.html` in [leadlet-landing](https://github.com/Sudip-Santra/leadlet-landing);
+keep it in step with [docs/privacy-policy.md](docs/privacy-policy.md) in this repository, which says the same about the extension.
 
-**Visibility**: _to decide_ (Public / Unlisted / Private)
-**Regions**: _to decide_
+---
 
-## Developer Info
+## 4. Distribution tab
 
-**Publisher Name**: _to fill in_
-**Contact Email**: intalix2025@gmail.com (shown publicly; must be monitored)
-**Support URL / Email**: intalix2025@gmail.com
-**Homepage URL**: _optional_
+| Field | Answer |
+|---|---|
+| **Payments** | Free of charge (no in-app purchases) |
+| **Visibility** | Public |
+| **Regions** | All regions |
+
+---
+
+## 5. Test instructions tab (for the reviewer)
+
+**Username / password**: not needed. Leadlet has no account or sign-in.
+
+**Additional instructions**
+
+```
+No account, login or setup is needed.
+
+1. Open any business website that lists its contact details, for example a local shop, clinic or studio.
+2. Click the Leadlet button in the toolbar. The popup scans the page and shows the business name, phone numbers, emails and social profiles it found in an editable form.
+3. Optional: click "Scan contact pages" to also read up to 3 pages of the same site (Contact, About).
+4. Click "Add to Leads". The popup shows "Saved to Leads".
+5. Click "Dashboard" in the popup to see the saved lead, change its status, edit or delete it, and export CSV or a JSON backup under Settings.
+
+On pages that can't be scanned (chrome://, the Chrome Web Store, local files) the popup explains why and links to the dashboard.
+All data stays in the browser's IndexedDB; the extension makes no network requests except the same-site page fetches of "Scan contact pages".
+```
+
+---
+
+## 6. Account tab (developer account)
+
+| Field | Answer |
+|---|---|
+| **Publisher name** | Intalix |
+| **Contact email** | intalix2025@gmail.com (shown publicly on the listing; verify it and check it regularly) |
+| **Trader / non-trader** (EU) | Your decision. Choose **trader** if Intalix is a business offering Leadlet as part of its work (the store then shows a business address and phone number to EU users); **non-trader** if you publish it personally and not commercially |
+
+---
 
 ## Version History
 
