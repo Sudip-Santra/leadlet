@@ -122,8 +122,8 @@ the privacy policy.
 ## Developer Info
 
 **Publisher Name**: _to fill in_
-**Contact Email**: work.sudip16@gmail.com (shown publicly; must be monitored)
-**Support URL / Email**: work.sudip16@gmail.com
+**Contact Email**: intalix2025@gmail.com (shown publicly; must be monitored)
+**Support URL / Email**: intalix2025@gmail.com
 **Homepage URL**: _optional_
 
 ## Version History
