@@ -10,7 +10,7 @@ import { expect, test } from '../e2e/fixtures';
  */
 
 const OUT = path.resolve('store-assets');
-const SITE = 'https://larkfield-interiors.example';
+const SITE = 'https://sudip-studio.example';
 const W = 1280;
 const H = 800;
 
@@ -18,7 +18,7 @@ test.describe.configure({ mode: 'serial' });
 
 type Status = 0 | 1 | 2 | 3 | 4 | 5;
 const DEMO: [name: string, host: string, industry: string, status: Status, socials: Record<string, string[]>][] = [
-  ['Larkfield Interiors', 'larkfield-interiors.example', 'interior_design', 3, { instagram: ['https://www.instagram.com/larkfieldinteriors'], pinterest: ['https://www.pinterest.com/larkfieldinteriors'], linkedin: ['https://www.linkedin.com/company/larkfield-interiors'] }],
+  ['Sudip Studio', 'sudip-studio.example', 'interior_design', 3, { instagram: ['https://www.instagram.com/sudipstudio'], pinterest: ['https://www.pinterest.com/sudipstudio'], linkedin: ['https://www.linkedin.com/company/sudip-studio'] }],
   ['Brightwell Dental Care', 'brightwell-dental.example', 'healthcare', 1, { facebook: ['https://www.facebook.com/brightwelldental'] }],
   ['Oak & Ember Bakery', 'oakandember.example', 'food_beverage', 0, { instagram: ['https://www.instagram.com/oakandember'], tiktok: ['https://www.tiktok.com/@oakandember'] }],
   ['Harbour Point Architects', 'harbourpoint.example', 'architecture', 2, { linkedin: ['https://www.linkedin.com/company/harbour-point'] }],
@@ -125,7 +125,7 @@ test('2 · dashboard, light', async ({ dashboard }) => {
   await dashboard.setViewportSize({ width: W, height: H });
   await seed(dashboard);
   await setTheme(dashboard, 'light');
-  await expect(dashboard.getByText('Larkfield Interiors')).toBeVisible();
+  await expect(dashboard.getByText('Sudip Studio')).toBeVisible();
   await dashboard.mouse.move(0, 0);
   await dashboard.screenshot({ path: path.join(OUT, 'screenshot-2-dashboard.png') });
 });
@@ -134,7 +134,7 @@ test('3 · editing a lead, dark', async ({ dashboard }) => {
   await dashboard.setViewportSize({ width: W, height: H });
   await seed(dashboard);
   await setTheme(dashboard, 'dark');
-  await dashboard.getByRole('button', { name: 'Actions for Larkfield Interiors' }).click();
+  await dashboard.getByRole('button', { name: 'Actions for Sudip Studio' }).click();
   await dashboard.getByRole('menuitem', { name: 'Edit lead' }).click();
   await expect(dashboard.getByRole('dialog', { name: 'Edit lead' })).toBeVisible();
   await dashboard.waitForTimeout(400); // let the sheet finish sliding in
