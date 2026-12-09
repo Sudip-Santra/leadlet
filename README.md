@@ -12,8 +12,8 @@
 
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/leadlet/oclmnlflpieiibhmcckhckcapfbcinap"><strong>Add to Chrome</strong></a> ·
-  <a href="https://leadlet.intalix.in"><strong>Website</strong></a> ·
-  <a href="https://leadlet.intalix.in/privacy"><strong>Privacy policy</strong></a> ·
+  <a href="https://leadlet.cloud"><strong>Website</strong></a> ·
+  <a href="https://leadlet.cloud/privacy"><strong>Privacy policy</strong></a> ·
   <a href="#screenshots"><strong>Screenshots</strong></a> ·
   <a href="#4-local-setup-step-by-step"><strong>Run it locally</strong></a>
 </p>
@@ -89,7 +89,7 @@ Download a CSV for Excel, Google Sheets or your CRM, or a full JSON backup you c
 
 ## About this repository
 
-This is the **Leadlet Chrome extension**. The marketing website, [leadlet.intalix.in](https://leadlet.intalix.in), lives in a separate repository: [leadlet-landing](https://github.com/Sudip-Santra/leadlet-landing).
+This is the **Leadlet Chrome extension**. The marketing website, [leadlet.cloud](https://leadlet.cloud), lives in a separate repository: [leadlet-landing](https://github.com/Sudip-Santra/leadlet-landing).
 
 Leadlet is a **personal lead register**, not a lead-generation service, a bulk scraper or a CRM. It saves one business at a time, the one whose website you're looking at, and only what that site makes public.
 
@@ -386,7 +386,7 @@ No `host_permissions`, `tabs`, `storage`, `downloads`, `webRequest` or `history`
 - Every runtime message is checked for type, sender and payload. No external messaging (`externally_connectable`, `onMessageExternal`).
 - Data isn't encrypted by Leadlet beyond your OS and browser profile.
 
-The full policy: [docs/privacy-policy.md](docs/privacy-policy.md), also at [leadlet.intalix.in/privacy](https://leadlet.intalix.in/privacy).
+The full policy: [docs/privacy-policy.md](docs/privacy-policy.md), also at [leadlet.cloud/privacy](https://leadlet.cloud/privacy).
 
 ---
 
@@ -472,5 +472,5 @@ Extractors are tested on local fixtures in `tests/fixtures/`, **never on live we
 
 <p align="center">
   <img src="assets/brand/leadlet-icon.svg" width="28" height="28" alt=""><br>
-  <sub><strong>Leadlet</strong> · Your leads, one click away · <a href="https://leadlet.intalix.in">leadlet.intalix.in</a></sub>
+  <sub><strong>Leadlet</strong> · Your leads, one click away · <a href="https://leadlet.cloud">leadlet.cloud</a></sub>
 </p>

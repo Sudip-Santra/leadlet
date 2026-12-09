@@ -1,6 +1,6 @@
 # Chrome Web Store Listing - Leadlet
 
-> Last Updated: 2026-12-09
+> Last Updated: 2026-12-09 (domain moved to leadlet.cloud)
 
 Every answer for the Chrome Web Store Developer Dashboard, kept next to the code and in the same order
 as the dashboard's tabs, so each value can be copied straight into the form. Update it whenever the
@@ -12,14 +12,30 @@ manifest, permissions, data handling or user-facing features change. Not shipped
 | | |
 |---|---|
 | **Store listing** | https://chromewebstore.google.com/detail/leadlet/oclmnlflpieiibhmcckhckcapfbcinap |
-| Website (homepage) | https://leadlet.intalix.in |
-| Privacy policy | https://leadlet.intalix.in/privacy |
+| Website (homepage) | https://leadlet.cloud |
+| Privacy policy | https://leadlet.cloud/privacy |
 | Support | https://github.com/Sudip-Santra/leadlet/issues |
 | Source code | https://github.com/Sudip-Santra/leadlet |
 | Contact email | intalix2025@gmail.com |
 
 **Before you submit:** the website must be live, because the reviewer opens the privacy policy and
-homepage links. Check that https://leadlet.intalix.in/privacy loads.
+homepage links. Check that https://leadlet.cloud/privacy loads.
+
+### Domain change: leadlet.intalix.in → leadlet.cloud (2026-12-09)
+
+The extension's code never mentions the website, so **no new package is needed**. Only these
+listing fields change. Update them in the dashboard, then **Submit for review** (listing edits are
+reviewed too; the live version stays up meanwhile):
+
+| Where in the dashboard | Field | New value |
+|---|---|---|
+| Store listing | Description, last two lines | `Learn more: https://leadlet.cloud` and `Privacy policy: https://leadlet.cloud/privacy` |
+| Store listing → Additional fields | Homepage URL | https://leadlet.cloud |
+| Store listing → Additional fields | Official URL | Optional: verify `leadlet.cloud` in Google Search Console with the developer account, then select it |
+| Privacy | Privacy policy URL | https://leadlet.cloud/privacy |
+
+Support URL (GitHub issues) and the contact email don't change. Make sure https://leadlet.cloud/privacy
+loads before submitting: the reviewer opens it.
 
 ---
 
@@ -73,8 +89,8 @@ How to use it
 Privacy
 Leadlet has no account, no servers and no analytics. Your leads are stored only in your browser and are never sent to the developer or anyone else. Leadlet reads a page only when you click its button, and only the website you're on.
 
-Learn more: https://leadlet.intalix.in
-Privacy policy: https://leadlet.intalix.in/privacy
+Learn more: https://leadlet.cloud
+Privacy policy: https://leadlet.cloud/privacy
 ```
 
 **Category**
@@ -115,8 +131,8 @@ shows it.
 
 | Field | Answer |
 |---|---|
-| **Official URL** | Leave as *None* for now. To show "leadlet.intalix.in" as a verified site on the listing, first verify the domain in [Google Search Console](https://search.google.com/search-console) with the same Google account as the developer account, then pick it here |
-| **Homepage URL** | https://leadlet.intalix.in |
+| **Official URL** | Leave as *None* for now. To show "leadlet.cloud" as a verified site on the listing, first verify the domain in [Google Search Console](https://search.google.com/search-console) with the same Google account as the developer account, then pick it here |
+| **Homepage URL** | https://leadlet.cloud |
 | **Support URL** | https://github.com/Sudip-Santra/leadlet/issues |
 | **Mature content** | No |
 
@@ -179,7 +195,7 @@ matches the privacy policy.
 
 ### Privacy policy
 
-**Privacy policy URL**: https://leadlet.intalix.in/privacy
+**Privacy policy URL**: https://leadlet.cloud/privacy
 
 The page's source is `privacy/index.html` in [leadlet-landing](https://github.com/Sudip-Santra/leadlet-landing);
 keep it in step with [docs/privacy-policy.md](docs/privacy-policy.md) in this repository, which says the same about the extension.
