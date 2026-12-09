@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://chromewebstore.google.com/detail/leadlet/oclmnlflpieiibhmcckhckcapfbcinap"><strong>Add to Chrome</strong></a> ·
+  <a href="https://chromewebstore.google.com/detail/leadlet/oclmnlflpieiibhmcckhckcapfbcinap?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=leadlet"><strong>Add to Chrome</strong></a> ·
   <a href="https://leadlet.cloud"><strong>Website</strong></a> ·
   <a href="https://leadlet.cloud/privacy"><strong>Privacy policy</strong></a> ·
   <a href="#screenshots"><strong>Screenshots</strong></a> ·
@@ -20,7 +20,7 @@
 
 <p align="center">
   <img alt="Chrome extension, Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-2563eb">
-  <a href="https://chromewebstore.google.com/detail/leadlet/oclmnlflpieiibhmcckhckcapfbcinap"><img alt="Available on the Chrome Web Store" src="https://img.shields.io/badge/Chrome%20Web%20Store-available-2563eb"></a>
+  <a href="https://chromewebstore.google.com/detail/leadlet/oclmnlflpieiibhmcckhckcapfbcinap?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=leadlet"><img alt="Available on the Chrome Web Store" src="https://img.shields.io/badge/Chrome%20Web%20Store-available-2563eb"></a>
   <img alt="Local-first" src="https://img.shields.io/badge/data-local--first-1e40af">
   <img alt="Two permissions" src="https://img.shields.io/badge/permissions-2-0f172a">
   <img alt="React 19 and TypeScript" src="https://img.shields.io/badge/React%2019-TypeScript-1e3a8a">
