@@ -11,6 +11,7 @@
 </p>
 
 <p align="center">
+  <a href="https://chromewebstore.google.com/detail/leadlet/oclmnlflpieiibhmcckhckcapfbcinap"><strong>Add to Chrome</strong></a> ·
   <a href="https://leadlet.intalix.in"><strong>Website</strong></a> ·
   <a href="https://leadlet.intalix.in/privacy"><strong>Privacy policy</strong></a> ·
   <a href="#screenshots"><strong>Screenshots</strong></a> ·
@@ -19,7 +20,7 @@
 
 <p align="center">
   <img alt="Chrome extension, Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-2563eb">
-  <img alt="Chrome Web Store: coming soon" src="https://img.shields.io/badge/Web%20Store-coming%20soon-64748b">
+  <a href="https://chromewebstore.google.com/detail/leadlet/oclmnlflpieiibhmcckhckcapfbcinap"><img alt="Available on the Chrome Web Store" src="https://img.shields.io/badge/Chrome%20Web%20Store-available-2563eb"></a>
   <img alt="Local-first" src="https://img.shields.io/badge/data-local--first-1e40af">
   <img alt="Two permissions" src="https://img.shields.io/badge/permissions-2-0f172a">
   <img alt="React 19 and TypeScript" src="https://img.shields.io/badge/React%2019-TypeScript-1e3a8a">
@@ -435,7 +436,7 @@ Extractors are tested on local fixtures in `tests/fixtures/`, **never on live we
 3. If the UI changed: `pnpm store:screenshots` and check `store-assets/`.
 4. `pnpm zip` and upload the zip from `.output/` in the Chrome Web Store Developer Dashboard.
 5. Listing text, permission justifications, the data-use answers and the version history are in [CHROMEWEBSTORE.md](CHROMEWEBSTORE.md). Add a row to its version history.
-6. Once the listing is live, set `STORE_URL` in the website's `script.js` ([leadlet-landing](https://github.com/Sudip-Santra/leadlet-landing)) so **Add to Chrome** links to it.
+6. Updates reach users automatically once approved. The listing is https://chromewebstore.google.com/detail/leadlet/oclmnlflpieiibhmcckhckcapfbcinap, and the website's **Add to Chrome** buttons already point there.
 
 ---
 

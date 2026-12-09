@@ -1,6 +1,6 @@
 # Chrome Web Store Listing - Leadlet
 
-> Last Updated: 2026-12-08
+> Last Updated: 2026-12-09
 
 Every answer for the Chrome Web Store Developer Dashboard, kept next to the code and in the same order
 as the dashboard's tabs, so each value can be copied straight into the form. Update it whenever the
@@ -11,6 +11,7 @@ manifest, permissions, data handling or user-facing features change. Not shipped
 
 | | |
 |---|---|
+| **Store listing** | https://chromewebstore.google.com/detail/leadlet/oclmnlflpieiibhmcckhckcapfbcinap |
 | Website (homepage) | https://leadlet.intalix.in |
 | Privacy policy | https://leadlet.intalix.in/privacy |
 | Support | https://github.com/Sudip-Santra/leadlet/issues |
@@ -229,7 +230,7 @@ All data stays in the browser. chrome:// pages can't be scanned.
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.0.0 | 2026-12-07 | First release: one-click capture with an optional deeper scan, editable preview, duplicate detection and rescan-merge, dashboard (search, filters, statuses), CSV export, JSON backup/restore. | Rejected 2026-12-08 (description keywords), resubmitted with a fixed description |
+| 1.0.0 | 2026-12-07 | First release: one-click capture with an optional deeper scan, editable preview, duplicate detection and rescan-merge, dashboard (search, filters, statuses), CSV export, JSON backup/restore. | Rejected 2026-12-08 (description keywords), fixed and resubmitted; **published 2026-12-09** |
 
 ## Review Notes
 
