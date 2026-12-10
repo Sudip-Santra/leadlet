@@ -139,7 +139,7 @@ That's intentionally all. There are no accounts, no sync, no outreach automation
 | Part | Choice |
 |---|---|
 | Extension framework | **WXT** (Manifest V3) |
-| UI | **React 19**, strict **TypeScript** |
+| UI | **React 19**, strict **TypeScript** (type-checked with TypeScript 7; ESLint and editors use 6.0, see `package.json`) |
 | Styling | **Tailwind CSS 4** + shadcn/ui-style primitives on **Radix** (Dialog, Popover, Select) |
 | Icons | **Lucide** |
 | Database | **IndexedDB** via **Dexie** (`useLiveQuery` for live reads) |
@@ -273,7 +273,7 @@ Then in Chrome: `chrome://extensions` → turn on **Developer mode** → **Load 
 | `pnpm dev` | Development build with hot reload, in its own Chrome window |
 | `pnpm build` | Production build → `.output/chrome-mv3` |
 | `pnpm zip` | Packaged zip for the Chrome Web Store → `.output/` |
-| `pnpm typecheck` | TypeScript check (`tsc --noEmit`) |
+| `pnpm typecheck` | TypeScript 7 check (`tsc --noEmit`, from the `typescript-7` package) |
 | `pnpm lint` | ESLint (type-aware; also bans `dangerouslySetInnerHTML` and native `<select>`) |
 | `pnpm test` | Unit tests (Vitest) |
 | `pnpm test:e2e` | End-to-end tests on the built extension (run `pnpm build` first) |

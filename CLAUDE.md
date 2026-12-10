@@ -12,7 +12,7 @@ WXT (MV3) · React · strict TypeScript · Tailwind + shadcn/ui · Lucide · Dex
 pnpm dev          # WXT dev build with HMR (loads a dev Chrome profile)
 pnpm build        # production MV3 build -> .output/chrome-mv3
 pnpm zip          # packaged zip for the Chrome Web Store
-pnpm typecheck    # tsc --noEmit
+pnpm typecheck    # TypeScript 7 tsc --noEmit (the typescript-7 package)
 pnpm lint         # ESLint (type-aware; also bans dangerouslySetInnerHTML and native <select>)
 pnpm test         # Vitest unit tests (tests/unit)
 pnpm test:e2e     # Playwright extension tests (needs `pnpm build` first)
@@ -99,6 +99,7 @@ leads: '++id, &siteKey, nameLower, createdAt, updatedAt, [status+createdAt], [in
 ## Conventions
 
 - Strict TypeScript: no `any`, and no non-null `!` except on the Dexie table declarations.
+- Two TypeScript versions on purpose: `pnpm typecheck` runs **TypeScript 7** (`typescript-7`, an npm alias), while `typescript` stays on **6.0** because typescript-eslint doesn't support 7 yet. Code must pass both. When typescript-eslint supports 7, set `typescript` to 7, drop the alias and the Dependabot ignore rule.
 - Prefer small pure functions in `features/capture/extractors/*` that take a `Document` or string, so they're easy to test without the browser.
 - Don't add state-management libraries. React state plus Dexie live queries is enough.
 - Keep dependencies few. Ask before adding a runtime dependency that isn't in the stack list above.
