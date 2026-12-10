@@ -9,7 +9,14 @@ updates:
         dependency-type: development
       dependencies:
         dependency-type: production
+    ignore:
+      # typescript-eslint (pnpm lint) doesn't support TypeScript 7 yet. Remove once it does.
+      - dependency-name: typescript
+        versions: [">=7.0.0"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]
