@@ -3,6 +3,8 @@
   "description": "Capture and manage business leads directly from websites.",
   "private": true,
   "version": "1.0.0",
+  "license": "MIT",
+  "author": "Sudip Santra",
   "type": "module",
   "packageManager": "pnpm@10.13.1",
   "scripts": {

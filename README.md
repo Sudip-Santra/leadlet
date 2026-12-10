@@ -474,3 +474,7 @@ Extractors are tested on local fixtures in `tests/fixtures/`, **never on live we
   <img src="assets/brand/leadlet-icon.svg" width="28" height="28" alt=""><br>
   <sub><strong>Leadlet</strong> · Your leads, one click away · <a href="https://leadlet.cloud">leadlet.cloud</a></sub>
 </p>
+
+## License
+
+[MIT](LICENSE) © 2026 Sudip Santra
