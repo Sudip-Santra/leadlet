@@ -1,0 +1,31 @@
+name: Feature request
+description: Suggest an idea or improvement for Leadlet.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Leadlet stays local-first and private: no servers, accounts, tracking or bulk scraping. Ideas that fit that are very welcome.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      placeholder: I collect leads for clients and need to tag each lead with the client's name.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: What would you like Leadlet to do?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other options you've considered
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd like to build this myself.

@@ -1,0 +1,64 @@
+name: Bug report
+description: Leadlet missed or mixed up a detail, or something doesn't work.
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please don't include anyone's private data. For security problems, see [SECURITY.md](https://github.com/Sudip-Santra/leadlet/blob/main/SECURITY.md) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what did Leadlet do instead?
+      placeholder: On the Contact page Leadlet found the phone number but missed the email in the footer.
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Website you scanned
+      description: A public business website where it happens, if you can share it.
+      placeholder: https://example.com/contact
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Capture (business name)
+        - Capture (phone numbers)
+        - Capture (emails)
+        - Capture (social profiles)
+        - Capture (industry)
+        - Scan contact pages
+        - Dashboard
+        - Export or backup
+        - Settings or theme
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open https://example.com
+        2. Click Leadlet
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: leadlet-version
+    attributes:
+      label: Leadlet version
+      description: Shown on Leadlet's card in chrome://extensions.
+      placeholder: "1.0.0"
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and OS
+      placeholder: Chrome 131 on Windows 11
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else

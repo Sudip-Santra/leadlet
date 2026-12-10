@@ -5,6 +5,14 @@
   "version": "1.0.0",
   "license": "MIT",
   "author": "Sudip Santra",
+  "homepage": "https://leadlet.cloud",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sudip-Santra/leadlet.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Sudip-Santra/leadlet/issues"
+  },
   "type": "module",
   "packageManager": "pnpm@10.13.1",
   "scripts": {

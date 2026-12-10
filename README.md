@@ -15,7 +15,8 @@
   <a href="https://leadlet.cloud"><strong>Website</strong></a> ·
   <a href="https://leadlet.cloud/privacy"><strong>Privacy policy</strong></a> ·
   <a href="#screenshots"><strong>Screenshots</strong></a> ·
-  <a href="#4-local-setup-step-by-step"><strong>Run it locally</strong></a>
+  <a href="#4-local-setup-step-by-step"><strong>Run it locally</strong></a> ·
+  <a href="CONTRIBUTING.md"><strong>Contribute</strong></a>
 </p>
 
 <p align="center">
@@ -25,6 +26,9 @@
   <img alt="Two permissions" src="https://img.shields.io/badge/permissions-2-0f172a">
   <img alt="React 19 and TypeScript" src="https://img.shields.io/badge/React%2019-TypeScript-1e3a8a">
   <img alt="No backend" src="https://img.shields.io/badge/backend-none-334155">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-16a34a"></a>
+  <a href="https://github.com/Sudip-Santra/leadlet/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Sudip-Santra/leadlet/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-2563eb"></a>
 </p>
 
 <p align="center">
@@ -114,6 +118,7 @@ The full product specification is [PROJECT.md](PROJECT.md). The engineering rule
 13. [Releasing to the Chrome Web Store](#13-releasing-to-the-chrome-web-store)
 14. [Making changes (checklists)](#14-making-changes-checklists)
 15. [Troubleshooting](#15-troubleshooting)
+16. [Contributing](#16-contributing)
 
 ---
 
@@ -470,11 +475,25 @@ Extractors are tested on local fixtures in `tests/fixtures/`, **never on live we
 
 ---
 
+## 16. Contributing
+
+Leadlet is open source and contributions are welcome: bug reports, extractor fixes for sites it gets wrong, features, tests and docs.
+
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the rules every change must follow and how to open a pull request.
+- New here? Try an issue labelled [`good first issue`](https://github.com/Sudip-Santra/leadlet/labels/good%20first%20issue).
+- Found a site where Leadlet missed a detail? [Report a bug](https://github.com/Sudip-Santra/leadlet/issues/new?template=bug_report.yml).
+- Questions and ideas go in [Discussions](https://github.com/Sudip-Santra/leadlet/discussions).
+- Security problems: report them privately, see [SECURITY.md](SECURITY.md).
+
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+Leadlet is released under the [MIT License](LICENSE). © 2026 Sudip Santra.
+
+---
+
 <p align="center">
   <img src="assets/brand/leadlet-icon.svg" width="28" height="28" alt=""><br>
   <sub><strong>Leadlet</strong> · Your leads, one click away · <a href="https://leadlet.cloud">leadlet.cloud</a></sub>
 </p>
-
-## License
-
-[MIT](LICENSE) © 2026 Sudip Santra
