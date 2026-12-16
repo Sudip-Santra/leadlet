@@ -1,6 +1,6 @@
 # Leadlet Privacy Policy
 
-Last updated: 7 December 2026
+Last updated: 16 December 2026
 
 Leadlet is a browser extension that helps you save the public contact details of businesses from the
 websites you visit into a lead list on your own computer. This policy explains what Leadlet reads,
@@ -18,6 +18,12 @@ If you click **Scan contact pages**, Leadlet also reads up to three more pages o
 (for example its Contact or About page). It requests those pages from that website directly, without
 sending your cookies or signing you in. It never visits other websites or social media sites.
 
+On **Google Maps**, Leadlet reads only the one business whose details you have open in that tab:
+its name, category, phone number, website, email address and social media links if the listing
+shows them, and the place's Maps link. It does not read reviews or the list of other results, and
+it does not scroll, click, open listings or request any page, from Google or from the businesses'
+websites.
+
 Leadlet does not read pages in the background, does not track the websites you visit, and does not
 read passwords, form entries, cookies or anything in your accounts.
 
@@ -26,7 +32,7 @@ read passwords, form entries, cookies or anything in your accounts.
 Leadlet stores only what you choose to save. You review and edit the details before saving. For each
 saved lead it stores:
 
-- the business name and website address;
+- the business name, its website address and/or its Google Maps link;
 - phone numbers, email addresses and social media profile links;
 - an industry, a status you set (for example *Contacted*) and the dates it was added and last changed.
 

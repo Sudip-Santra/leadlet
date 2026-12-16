@@ -79,6 +79,7 @@ export function mergePicked(lead: Lead, pick: ProposalPick): LeadInput {
   return {
     name: pick.name ?? lead.name,
     website: lead.website,
+    mapsUrl: lead.mapsUrl,
     phones: [...(lead.phones ?? []), ...pick.phones],
     emails: [...(lead.emails ?? []), ...pick.emails],
     socials: [...savedSocials(lead), ...pick.socials],

@@ -10,9 +10,11 @@ export interface Lead {
   name: string;
   /** Derived by the repository: name.trim().toLocaleLowerCase(). */
   nameLower: string;
-  /** Normalized origin, e.g. "https://www.acme.com". */
-  website: string;
-  /** Derived by the repository: duplicate key, e.g. "acme.com". */
+  /** Normalized origin, e.g. "https://www.acme.com". A lead has a website, a mapsUrl, or both. */
+  website?: string;
+  /** Canonical Google Maps place link, e.g. "https://maps.google.com/?cid=123". */
+  mapsUrl?: string;
+  /** Derived by the repository: duplicate key, e.g. "acme.com", or "maps:123" without a website. */
   siteKey: string;
   phones?: string[];
   emails?: string[];
@@ -26,7 +28,9 @@ export interface Lead {
 /** What callers (popup, sheet, import) hand to the repository. Raw values; the repository normalizes. */
 export interface LeadInput {
   name: string;
-  website: string;
+  website?: string;
+  /** A Google Maps place link in any form normalizeMapsUrl accepts. */
+  mapsUrl?: string;
   phones?: readonly string[];
   emails?: readonly string[];
   /** Raw profile URLs in any order; grouped by platform on save. */

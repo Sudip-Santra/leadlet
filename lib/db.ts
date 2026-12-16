@@ -10,9 +10,13 @@ export class LeadletDB extends Dexie {
 
   constructor(name = 'Leadlet') {
     super(name);
-    this.version(1).stores({
-      leads: '++id, &siteKey, nameLower, createdAt, updatedAt, [status+createdAt], [industry+createdAt]',
-    });
+    const leads = '++id, &siteKey, nameLower, createdAt, updatedAt, [status+createdAt], [industry+createdAt]';
+    this.version(1).stores({ leads });
+    // v2 (PROJECT.md v1.3): `website` became optional and `mapsUrl` was added. Indexes are unchanged
+    // and every v1 record is a valid v2 record, so the upgrade has nothing to rewrite.
+    this.version(2)
+      .stores({ leads })
+      .upgrade(() => undefined);
   }
 }
 

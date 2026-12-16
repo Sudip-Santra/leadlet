@@ -81,6 +81,46 @@ export function scoreIndustries(doc: Document, schemaTypes: readonly string[]): 
   return scores;
 }
 
+/**
+ * Extra terms for Google Maps category names ("Business to business service", "Hardware store"),
+ * which are short nouns rather than the marketing copy KEYWORDS is tuned for. Category labels only.
+ */
+const CATEGORY_TERMS: Partial<Record<Scorable, RegExp>> = {
+  healthcare: /\b(?:physician|optician|optical|eye care|veterinar\w*|pathology|laborator(?:y|ies)|nursing home|chemist|gyn(?:a)?ecologist|psychiatrist|psychologist|therapist|ent specialist)\b/gi,
+  interior_design: /\b(?:interior designer|furniture|home goods)\b/gi,
+  technology: /\b(?:computers?|it company|it services?|website designers?|web designers?|internet service provider|telecommunications?|mobile app)\b/gi,
+  professional_services: /\b(?:business to business|b2b|business services?|business management|business center|business centre|corporate office|coworking|co-working|attorney|notary|accountants?|tax preparation|marketing|advertising|employment agency|placement|human resources?|event planner|printing|photograph\w*|translation|security services?)\b/gi,
+  construction: /\b(?:electricians?|plumbers?|carpenters?|painters?|waterproofing|civil engineer\w*|building materials?)\b/gi,
+  food_beverage: /\b(?:bars?|pubs?|caterers?|juice|tea|sweets?|dhaba|food court|ice cream|pizza|takeaway|take away|eatery|bistro|meals?)\b/gi,
+  logistics: /\b(?:trucking|delivery service|transport service)\b/gi,
+  automotive: /\b(?:motorcycles?|bikes?|scooters?)\b/gi,
+  finance: /\b(?:bank|atm|stock ?broker\w*|money transfer)\b/gi,
+  beauty_wellness: /\b(?:barbers?|barber shop|parlou?r|nails?|tattoo)\b/gi,
+};
+
+/** Shop words that name retail only when nothing more specific matches ("Hardware store", not "Coffee shop"). */
+const GENERIC_RETAIL = /\b(?:stores?|shops?|supermarket|hypermarket|mall|mart|wholesalers?|boutique|showroom|outlet)\b/gi;
+
+/**
+ * Industry from a Google Maps category label such as "Interior designer" (PROJECT.md §9.6, §9.9).
+ * One industry named: that one. A shop word and nothing more specific: Retail. Nothing at all: Other,
+ * since the business does have a category, just none on the list. Several industries: too close to
+ * call, left empty.
+ */
+export function industryFromCategory(category: string): IndustryGuess | undefined {
+  const label = category.trim();
+  if (!label) return undefined;
+  const hits = (Object.keys(KEYWORDS) as Scorable[]).filter((key) => {
+    const extra = CATEGORY_TERMS[key];
+    return countMatches(KEYWORDS[key], label) > 0 || (extra !== undefined && countMatches(extra, label) > 0);
+  });
+  const [only] = hits;
+  if (hits.length === 1 && only) return { key: only, confidence: 'medium' };
+  if (hits.length > 1) return undefined;
+  if (countMatches(GENERIC_RETAIL, label) > 0) return { key: 'retail', confidence: 'medium' };
+  return { key: 'other', confidence: 'low' };
+}
+
 /** Picks an industry only when one clearly leads. */
 export function decideIndustry(scores: Partial<Record<IndustryKey, number>>): IndustryGuess | undefined {
   const ranked = (Object.entries(scores) as [IndustryKey, number][]).sort((a, b) => b[1] - a[1]);

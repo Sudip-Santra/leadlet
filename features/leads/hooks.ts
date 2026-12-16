@@ -36,6 +36,14 @@ export function useLeadForWebsite(website: string | undefined): Lead | null | un
   return useLiveQuery(async () => (website ? ((await leadRepository.findByWebsite(website)) ?? null) : null), [website]);
 }
 
+/**
+ * Saved leads for a list of places (Google Maps mode), in the same order; `undefined` while loading.
+ * Follows the database live, so a place saved here or elsewhere shows as saved at once.
+ */
+export function useSavedLeadsFor(places: readonly { website?: string; mapsUrl?: string }[]): (Lead | undefined)[] | undefined {
+  return useLiveQuery(() => leadRepository.findByIdentities(places), [places]);
+}
+
 /** A short, user-facing explanation for a repository error. */
 export function describeError(err: unknown): string {
   if (err instanceof DuplicateLeadError) return `Already saved as “${err.existing.name}”.`;

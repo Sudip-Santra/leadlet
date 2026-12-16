@@ -8,19 +8,22 @@ import { SOCIAL_PLATFORMS } from '@/lib/socials';
 
 /**
  * JSON backup format (PROJECT.md §12):
- *   {"format":"leadlet-backup","version":1,"exportedAt":…,"leads":[…]}
+ *   {"format":"leadlet-backup","version":2,"exportedAt":…,"leads":[…]}
+ * Version 2 made `website` optional and added `mapsUrl`; version 1 files are still accepted.
  * On restore nothing in the file is trusted: every record is re-validated and its derived fields
  * (siteKey, nameLower) are recomputed. IDs are reassigned locally.
  */
 
 export const BACKUP_FORMAT = 'leadlet-backup';
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 2;
+const READABLE_VERSIONS: readonly number[] = [1, 2];
 export const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
 
 /** What goes into the file: stored fields minus local ids and derived keys. */
 export interface BackupLead {
   name: string;
-  website: string;
+  website?: string;
+  mapsUrl?: string;
   phones?: string[];
   emails?: string[];
   socials?: Lead['socials'];
@@ -42,9 +45,10 @@ export function serializeBackup(leads: readonly Lead[], now: number = Date.now()
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
     exportedAt: now,
-    leads: leads.map(({ name, website, phones, emails, socials, industry, status, createdAt, updatedAt }) => ({
+    leads: leads.map(({ name, website, mapsUrl, phones, emails, socials, industry, status, createdAt, updatedAt }) => ({
       name,
-      website,
+      ...(website ? { website } : {}),
+      ...(mapsUrl ? { mapsUrl } : {}),
       ...(phones ? { phones } : {}),
       ...(emails ? { emails } : {}),
       ...(socials ? { socials } : {}),
@@ -79,7 +83,8 @@ const str = (max: number) => v.pipe(v.string(), v.maxLength(max));
 const timestamp = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(8_640_000_000_000_000));
 const RecordSchema = v.object({
   name: str(1000),
-  website: str(2000),
+  website: v.optional(str(2000)),
+  mapsUrl: v.optional(str(2000)),
   phones: v.optional(v.pipe(v.array(str(200)), v.maxLength(100))),
   emails: v.optional(v.pipe(v.array(str(500)), v.maxLength(100))),
   socials: v.optional(v.record(v.picklist(SOCIAL_PLATFORMS), v.pipe(v.array(str(2000)), v.maxLength(20)))),
@@ -105,7 +110,7 @@ export function parseBackup(text: string): RestoreRecord[] {
   }
   const header = v.safeParse(HeaderSchema, json);
   if (!header.success) throw new BackupError('This isn’t a Leadlet backup file.');
-  if (header.output.version !== BACKUP_VERSION) {
+  if (!READABLE_VERSIONS.includes(header.output.version)) {
     throw new BackupError(`Backup version ${header.output.version} isn’t supported by this version of Leadlet.`);
   }
 
@@ -121,6 +126,7 @@ export function parseBackup(text: string): RestoreRecord[] {
       const fields = normalizeLeadInput({
         name: r.name,
         website: r.website,
+        mapsUrl: r.mapsUrl,
         phones: r.phones,
         emails: r.emails,
         socials: r.socials ? SOCIAL_PLATFORMS.flatMap((p) => r.socials?.[p] ?? []) : [],

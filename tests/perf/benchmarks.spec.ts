@@ -93,6 +93,27 @@ test('deeper scan (2 same-origin pages, served locally)', async ({ context }) =>
   expect(results['deep scan: 2 pages, local (ms)']).toBeLessThan(20_000);
 });
 
+test('Google Maps reader (one open place)', async ({ context }) => {
+  const page = await context.newPage();
+  // Routed locally: nothing is requested from Google.
+  await page.route('https://www.google.com/**', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: fixture('maps-place.html') }));
+  await page.goto('https://www.google.com/maps/place/Lotus/data=!4m7!3m6!1s0x3bc2c3c7a24a11e3:0x4d2!8m2');
+  await page.addScriptTag({ path: path.resolve('.output/chrome-mv3/maps-extractor.js') });
+  const times: number[] = [];
+  for (let i = 0; i < RUNS; i++) {
+    const r = await page.evaluate(() => {
+      const scan = (globalThis as unknown as Record<string, () => { place?: unknown }>).__leadletMapsScan!;
+      const t0 = performance.now();
+      const out = scan();
+      return { ms: performance.now() - t0, found: out.place !== undefined };
+    });
+    expect(r.found).toBe(true);
+    times.push(r.ms);
+  }
+  results['maps: read the open place (ms)'] = median(times);
+  expect(median(times)).toBeLessThan(1000);
+});
+
 interface Probe {
   shownAt?: number;
   clickAt?: number;

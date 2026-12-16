@@ -27,6 +27,7 @@ pnpm build && pnpm test:perf     # results: test-results/perf.json
 | Current-page scan, fixture business page | < 1 s | **2 ms** |
 | Current-page scan, 595 KB synthetic page (3,000 blocks of number-like noise) | < 1 s | **151 ms** |
 | Deeper scan, 2 same-origin pages (excl. network) | ≤ 20 s deadline | **14 ms** |
+| Google Maps mode: read the open place | < 1 s | **0.4 ms** |
 | Dashboard first page, 10,000 leads | < 500 ms | **330-400 ms** |
 | Dashboard first paint, empty database (baseline) | - | 99 ms |
 | Search over 10,000 leads, incl. 200 ms input debounce | - | ~650 ms |

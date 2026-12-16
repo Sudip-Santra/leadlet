@@ -1,7 +1,7 @@
 import Dexie from 'dexie';
 import { db as defaultDb, type LeadletDB } from '@/lib/db';
 import { LeadStatus, STATUS_ORDER } from '@/constants/statuses';
-import { normalizeWebsite } from '@/lib/urls';
+import { normalizeMapsUrl, normalizeWebsite } from '@/lib/urls';
 import type { RestoreRecord } from '@/features/export/backup';
 import type { Lead, LeadInput, LeadPage, LeadQuery } from './types';
 import { assertStorable, LeadValidationError, normalizeLeadInput } from './validation';
@@ -13,7 +13,7 @@ import { assertStorable, LeadValidationError, normalizeLeadInput } from './valid
 
 export class DuplicateLeadError extends Error {
   constructor(readonly existing: Lead) {
-    super('This website is already saved.');
+    super('This business is already saved.');
     this.name = 'DuplicateLeadError';
   }
 }
@@ -143,6 +143,21 @@ export function createLeadRepository(database: LeadletDB = defaultDb) {
       const identity = normalizeWebsite(website);
       if (!identity) return undefined;
       return run(() => table.where('siteKey').equals(identity.siteKey).first());
+    },
+
+    /**
+     * Saved leads for several places at once (Google Maps mode), in input order. Each place is keyed
+     * like a saved lead would be: by its website when it has one, otherwise by its Maps place.
+     */
+    async findByIdentities(places: readonly { website?: string; mapsUrl?: string }[]): Promise<(Lead | undefined)[]> {
+      const keys = places.map((p) =>
+        p.website ? normalizeWebsite(p.website)?.siteKey : p.mapsUrl ? normalizeMapsUrl(p.mapsUrl)?.siteKey : undefined,
+      );
+      const wanted = [...new Set(keys.filter((k): k is string => k !== undefined))];
+      if (!wanted.length) return keys.map(() => undefined);
+      const found = await run(() => table.where('siteKey').anyOf(wanted).toArray());
+      const bySite = new Map(found.map((l) => [l.siteKey, l]));
+      return keys.map((k) => (k === undefined ? undefined : bySite.get(k)));
     },
 
     count(): Promise<number> {
@@ -321,7 +336,7 @@ function memoryFilter(query: LeadFilter): ((lead: Lead) => boolean) | null {
 }
 
 function matchesSearch(lead: Lead, q: string, digits: string): boolean {
-  if (lead.nameLower.includes(q) || lead.website.toLowerCase().includes(q)) return true;
+  if (lead.nameLower.includes(q) || lead.website?.toLowerCase().includes(q)) return true;
   if (lead.emails?.some((e) => e.toLowerCase().includes(q))) return true;
   if (digits.length >= 3 && lead.phones?.some((p) => p.replace(/\D/g, '').includes(digits))) return true;
   if (lead.socials && Object.values(lead.socials).some((urls) => urls?.some((u) => u.toLowerCase().includes(q)))) return true;

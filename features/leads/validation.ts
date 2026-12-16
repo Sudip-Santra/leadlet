@@ -2,7 +2,7 @@ import * as v from 'valibot';
 import { INDUSTRY_KEYS, type IndustryKey } from '@/constants/industries';
 import { LeadStatus, STATUS_ORDER } from '@/constants/statuses';
 import { groupSocialLinks, MAX_SOCIALS_PER_PLATFORM, parseSocialLink, SOCIAL_PLATFORMS } from '@/lib/socials';
-import { normalizeWebsite } from '@/lib/urls';
+import { normalizeMapsUrl, normalizeWebsite } from '@/lib/urls';
 import type { Lead, LeadInput } from './types';
 
 export const LIMITS = {
@@ -13,7 +13,7 @@ export const LIMITS = {
   url: 500,
 } as const;
 
-export type LeadField = 'name' | 'website' | 'phones' | 'emails' | 'socials' | 'industry' | 'status';
+export type LeadField = 'name' | 'website' | 'mapsUrl' | 'phones' | 'emails' | 'socials' | 'industry' | 'status';
 
 export class LeadValidationError extends Error {
   constructor(readonly issues: Partial<Record<LeadField, string>>) {
@@ -44,23 +44,38 @@ const SocialsSchema = v.pipe(
   ),
 );
 
-export const StoredLeadSchema = v.object({
-  id: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1))),
-  name: nonEmpty(LIMITS.name),
-  nameLower: v.string(),
-  website: v.pipe(
-    v.string(),
-    v.check((s) => normalizeWebsite(s)?.website === s, 'website must be a normalized http(s) origin'),
+export const StoredLeadSchema = v.pipe(
+  v.object({
+    id: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1))),
+    name: nonEmpty(LIMITS.name),
+    nameLower: v.string(),
+    website: v.optional(
+      v.pipe(
+        v.string(),
+        v.check((s) => normalizeWebsite(s)?.website === s, 'website must be a normalized http(s) origin'),
+      ),
+    ),
+    mapsUrl: v.optional(
+      v.pipe(
+        v.string(),
+        v.check((s) => normalizeMapsUrl(s)?.mapsUrl === s, 'mapsUrl must be a canonical Google Maps place link'),
+      ),
+    ),
+    siteKey: v.pipe(v.string(), v.minLength(1)),
+    phones: list(LIMITS.phone),
+    emails: list(LIMITS.email),
+    socials: v.optional(SocialsSchema),
+    industry: v.optional(v.picklist(INDUSTRY_KEYS)),
+    status: v.picklist(STATUS_ORDER),
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  }),
+  v.check((l) => l.website !== undefined || l.mapsUrl !== undefined, 'a lead needs a website or a Google Maps link'),
+  v.check(
+    (l) => l.siteKey === (l.website ? normalizeWebsite(l.website)?.siteKey : normalizeMapsUrl(l.mapsUrl ?? '')?.siteKey),
+    'siteKey does not match the website or Google Maps link',
   ),
-  siteKey: v.pipe(v.string(), v.minLength(1)),
-  phones: list(LIMITS.phone),
-  emails: list(LIMITS.email),
-  socials: v.optional(SocialsSchema),
-  industry: v.optional(v.picklist(INDUSTRY_KEYS)),
-  status: v.picklist(STATUS_ORDER),
-  createdAt: timestamp,
-  updatedAt: timestamp,
-});
+);
 
 // --- Input normalization ----------------------------------------------------------------------
 
@@ -99,7 +114,8 @@ export function normalizePhone(raw: string): string | null {
 export interface NormalizedFields {
   name: string;
   nameLower: string;
-  website: string;
+  website?: string;
+  mapsUrl?: string;
   siteKey: string;
   phones?: string[];
   emails?: string[];
@@ -116,8 +132,15 @@ export function normalizeLeadInput(input: LeadInput, fallbackStatus: LeadStatus 
   if (!name) issues.name = 'Business name is required.';
   else if (name.length > LIMITS.name) issues.name = `Business name must be at most ${LIMITS.name} characters.`;
 
-  const identity = normalizeWebsite(input.website);
-  if (!identity) issues.website = 'Enter a valid website, e.g. https://example.com.';
+  const websiteRaw = input.website?.trim() ?? '';
+  const mapsRaw = input.mapsUrl?.trim() ?? '';
+  const site = websiteRaw ? normalizeWebsite(websiteRaw) : null;
+  const place = mapsRaw ? normalizeMapsUrl(mapsRaw) : null;
+  if (websiteRaw && !site) issues.website = 'Enter a valid website, e.g. https://example.com.';
+  if (mapsRaw && !place) issues.mapsUrl = 'Paste the full Google Maps link of the place (short maps.app.goo.gl links aren’t supported).';
+  if (!websiteRaw && !mapsRaw) issues.website = 'Enter a website or a Google Maps link.';
+  // The website decides identity when there is one; a Maps-only lead is identified by its place.
+  const siteKey = site?.siteKey ?? place?.siteKey;
 
   const phonesRaw = cleanList(input.phones);
   const phones = phonesRaw.map(normalizePhone);
@@ -141,14 +164,15 @@ export function normalizeLeadInput(input: LeadInput, fallbackStatus: LeadStatus 
   if (phoneList.length > LIMITS.perList) issues.phones = `At most ${LIMITS.perList} phone numbers.`;
   if (emailList.length > LIMITS.perList) issues.emails = `At most ${LIMITS.perList} email addresses.`;
 
-  if (Object.keys(issues).length || !identity) throw new LeadValidationError(issues);
+  if (Object.keys(issues).length || !siteKey) throw new LeadValidationError(issues);
 
   const socials = groupSocialLinks(socialsRaw);
   return {
     name,
     nameLower: name.toLocaleLowerCase(),
-    website: identity.website,
-    siteKey: identity.siteKey,
+    ...(site ? { website: site.website } : {}),
+    ...(place ? { mapsUrl: place.mapsUrl } : {}),
+    siteKey,
     ...(phoneList.length ? { phones: phoneList } : {}),
     ...(emailList.length ? { emails: emailList } : {}),
     ...(Object.keys(socials).length ? { socials } : {}),

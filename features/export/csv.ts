@@ -11,6 +11,7 @@ import { SOCIAL_PLATFORMS, SOCIAL_LABELS } from '@/lib/socials';
 export const CSV_HEADERS = [
   'Client Name',
   'Website',
+  'Google Maps',
   'Phone Numbers',
   'Email Addresses',
   'Industry',
@@ -40,7 +41,8 @@ const join = (values: readonly string[] | undefined) => (values ?? []).join('; '
 export function leadToRow(lead: Lead): string[] {
   return [
     lead.name,
-    lead.website,
+    lead.website ?? '',
+    lead.mapsUrl ?? '',
     join(lead.phones),
     join(lead.emails),
     lead.industry ? INDUSTRIES[lead.industry] : '',

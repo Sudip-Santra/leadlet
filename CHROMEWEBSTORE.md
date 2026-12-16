@@ -151,13 +151,13 @@ Save the public contact details of the business website you are viewing into a l
 **activeTab**
 
 ```
-When the user clicks the Leadlet toolbar button, Leadlet reads the business contact details (name, phone numbers, email addresses, social profile links) shown on the page in that tab, so the user can review and save them. Access is limited to that one tab, starts only with the user's click, and ends when the tab navigates away. Leadlet has no other access to websites.
+When the user clicks the Leadlet toolbar button, Leadlet reads the business contact details (name, phone numbers, email addresses, social profile links) shown on the page in that tab (on Google Maps: the one business whose details are open), so the user can review and save them. Access is limited to that one tab, starts only with the user's click, and ends when the tab navigates away. Leadlet has no other access to websites.
 ```
 
 **scripting**
 
 ```
-Runs Leadlet's own bundled contact-finder in the tab the user clicked Leadlet on (access granted by activeTab). If the user then clicks "Scan contact pages", the same script reads up to 3 pages of that same website (e.g. Contact, About), without cookies, to find details missing from the current page. No code is downloaded and no other sites are accessed.
+Runs Leadlet's own bundled contact-finder in the tab the user clicked Leadlet on (access granted by activeTab). If the user then clicks "Scan contact pages", the same script reads up to 3 pages of that same website (e.g. Contact, About), without cookies, to find details missing from the current page. On Google Maps it instead runs a second bundled script that only reads the business whose details are open; it makes no requests. No code is downloaded and no other sites are accessed.
 ```
 
 **Host permissions**: none requested, so there's nothing to justify. No content scripts, no background access to pages.

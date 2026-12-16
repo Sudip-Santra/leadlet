@@ -8,8 +8,8 @@ import type { SocialPlatform } from '@/lib/socials';
 
 export type Confidence = 'high' | 'medium' | 'low';
 
-/** Where on a page a value was found. */
-export type CandidateSource = 'structured' | 'link' | 'meta' | 'contact' | 'body';
+/** Where on a page a value was found; 'maps' is a Google Maps listing (PROJECT.md §9.9). */
+export type CandidateSource = 'structured' | 'link' | 'meta' | 'contact' | 'body' | 'maps';
 
 export interface Candidate {
   value: string;

@@ -18,7 +18,7 @@ import { exportCsv } from '@/features/export/actions';
 import { leadRepository, type LeadFilter } from '@/features/leads/repository';
 import type { Lead, LeadSort } from '@/features/leads/types';
 import { SOCIAL_LABELS, SOCIAL_PLATFORMS } from '@/lib/socials';
-import { displayHost, isSafeHttpUrl, telHref } from '@/lib/urls';
+import { isSafeHttpUrl, leadHost, telHref } from '@/lib/urls';
 import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 25;
@@ -310,9 +310,15 @@ function LeadRow({
         </button>
       </td>
       <td className="max-w-52 px-3 py-1.5">
-        <ExternalLink href={lead.website} className="block truncate">
-          {displayHost(lead.website)}
-        </ExternalLink>
+        {lead.website || lead.mapsUrl ? (
+          <ExternalLink
+            href={lead.website ?? lead.mapsUrl ?? ''}
+            className={cn('block truncate', !lead.website && 'text-muted-foreground')}
+            title={lead.website ? undefined : 'No website · open the Google Maps listing'}
+          >
+            {leadHost(lead)}
+          </ExternalLink>
+        ) : null}
       </td>
       <td className="whitespace-nowrap px-3 py-1.5">
         <ListCell

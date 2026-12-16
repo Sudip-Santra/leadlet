@@ -13,6 +13,7 @@ const SOURCE_LABEL: Record<CandidateSource, string> = {
   meta: 'page metadata',
   contact: 'the header, footer or contact section',
   body: 'page text',
+  maps: 'the Google Maps listing',
 };
 
 const CONFIDENCE_LABEL: Record<Confidence, string> = { high: 'High', medium: 'Medium', low: 'Low' };
@@ -37,7 +38,7 @@ export function ConfidenceTag({ candidate, className }: { candidate: Candidate; 
   const level = candidate.confidence === 'high' ? 3 : candidate.confidence === 'medium' ? 2 : 1;
   return (
     <span
-      title={`${CONFIDENCE_LABEL[candidate.confidence]} confidence · found in ${SOURCE_LABEL[candidate.source]} on ${pageLabel(candidate.page)}`}
+      title={`${CONFIDENCE_LABEL[candidate.confidence]} confidence · found in ${SOURCE_LABEL[candidate.source]}${candidate.source === 'maps' ? '' : ` on ${pageLabel(candidate.page)}`}`}
       className={cn('inline-flex h-[18px] shrink-0 items-center gap-1 px-1 text-[10.5px] font-medium text-muted-foreground', className)}
     >
       <span aria-hidden className="flex items-end gap-px">

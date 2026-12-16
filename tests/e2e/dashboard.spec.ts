@@ -42,6 +42,29 @@ test('adds a lead from the sheet, normalizes it and blocks duplicates', async ({
   await expect(dashboard.getByText('1 record')).toBeVisible();
 });
 
+test('adds a lead with only a Google Maps link and blocks the same place twice', async ({ dashboard }) => {
+  const place = 'https://www.google.com/maps/place/Ace+Interiors/data=!4m7!3m6!1s0x3bc2c18b0e486507:0x2a!8m2!3d18.5!4d73.8';
+  const add = async (name: string) => {
+    await dashboard.getByRole('button', { name: 'Add lead' }).click();
+    const sheet = dashboard.getByRole('dialog', { name: 'Add lead' });
+    await sheet.getByLabel('Business name').fill(name);
+    await expect(sheet.getByRole('button', { name: 'Save lead' })).toBeDisabled();
+    await sheet.getByLabel('Google Maps link').fill(place);
+    await sheet.getByRole('button', { name: 'Save lead' }).click();
+    return sheet;
+  };
+
+  await expect(await add('Ace Interiors')).toBeHidden();
+  const link = row(dashboard, 'Ace Interiors').getByRole('link', { name: 'Google Maps' });
+  await expect(link).toHaveAttribute('href', 'https://maps.google.com/?cid=42');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+
+  const again = await add('Ace Copy');
+  await expect(again.getByRole('alert')).toContainText('Already saved');
+  await again.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dashboard.getByText('1 record')).toBeVisible();
+});
+
 test('changes status inline and keeps it after reload', async ({ dashboard }) => {
   await addLead(dashboard, { name: 'Bravo Dental', website: 'bravodental.example' });
   await row(dashboard, 'Bravo Dental').getByRole('combobox', { name: 'Status of Bravo Dental' }).click();

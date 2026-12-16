@@ -35,6 +35,7 @@ Before calling a task done, run `pnpm typecheck && pnpm lint && pnpm test && pnp
 
 ```
 popup (extension page)  --executeScript-->  injected extractor (active tab, isolated world)
+   |                    --executeScript-->  maps-extractor (Google Maps tabs only; reads the open business, no requests)
    | scan coordinator                          reads live DOM; deep scan fetches <=3 same-origin pages
    | editable preview                          and parses them with DOMParser; returns bounded candidates
    v
@@ -47,9 +48,10 @@ features/leads/repository.ts  --Dexie-->  IndexedDB "Leadlet"  <--  dashboard (e
   - `App.tsx` and its heavy code (database, form, ranking) load in parallel and then take over.
   - Keep `Shell.tsx`, `early.ts` and `inject.ts` free of Dexie, Valibot and the form.
   - Don't use React `lazy`/Suspense for this swap, because React delays the reveal by ~300 ms.
-  - Supported pages render at 580px tall and scroll inside, so the popup never resizes.
+  - Supported pages render at 600px tall (Chrome's popup maximum) and scroll inside, so the popup never resizes.
 - **The popup coordinates scans.** If the popup closes, the scan is dropped; that's acceptable. The background service worker does almost nothing in MVP, so don't move scan logic into it. It has no DOMParser and can be shut down at any moment.
 - **The injected extractor** is a self-contained bundled script, injected with `chrome.scripting.executeScript({ files })`. It must not depend on closures or imports from the popup. It returns plain, serializable candidate objects.
+- **Google Maps mode** (PROJECT.md §3.3, §9.9): on `google.<tld>/maps` tabs, `early.ts` injects `/maps-extractor.js` (`entrypoints/maps-extractor.ts` → `features/capture/maps/extract-maps.ts`) instead of the website extractor, and `App.tsx` renders `MapsCapture.tsx`: the one business open in Maps' details panel in the usual form, or a how-to when none is open. One business at a time, never the results list. The reader never scrolls, clicks, follows links or fetches. Its output is re-validated in `features/capture/maps/places.ts`. Maps class names change; identity relies on the place link's feature ID, and class-based lookups only add category and phone.
 - **The repository is the only code that touches Dexie.** UI code, the extractor and the export code call repository methods. Content scripts and injected code never touch the database.
 - Folder layout: `entrypoints/` (background, popup, dashboard, and `extractor.ts`: the unlisted script injected as `/extractor.js`), `features/{capture,leads,export}`, `lib/` (db, messaging, urls, socials), `constants/` (industries, statuses), `components/{ui,capture,leads}`, `tests/{fixtures,unit,e2e}`.
 
@@ -59,7 +61,10 @@ features/leads/repository.ts  --Dexie-->  IndexedDB "Leadlet"  <--  dashboard (e
 leads: '++id, &siteKey, nameLower, createdAt, updatedAt, [status+createdAt], [industry+createdAt]'
 ```
 
-- `siteKey` decides whether two records are the same site. It's the lowercase hostname with one leading `www.` removed, and no scheme, port or path. So `http://www.acme.com` and `https://acme.com` give the same key, while `shop.acme.com` gives a different one. It's the only unique index. When an insert fails with `ConstraintError`, show "Already saved".
+Database version 2 (indexes unchanged): `website` became optional and `mapsUrl` was added. A lead needs a `website`, a `mapsUrl`, or both.
+
+- `siteKey` decides whether two records are the same site. It's the lowercase hostname with one leading `www.` removed, and no scheme, port or path. So `http://www.acme.com` and `https://acme.com` give the same key, while `shop.acme.com` gives a different one. It's the only unique index. When an insert fails with `ConstraintError`, show "Already saved". A lead without a website is keyed `maps:<cid>` from its `mapsUrl`; when a website is present, the website decides identity.
+- `mapsUrl` is always the canonical `https://maps.google.com/?cid=<decimal>` (`normalizeMapsUrl` in `lib/urls.ts`, derived from the `!1s0x…:0x…` feature ID). Short `maps.app.goo.gl` links are rejected: resolving them would need a request.
 - `website` is the normalized origin users see. Only `http(s)` is allowed; no query, fragment or trailing slash.
 - Only the repository computes `nameLower` and `siteKey` and sets `updatedAt`, on every write. UI code never sets them. Backup import recalculates them instead of trusting the file.
 - `LeadStatus` is a `const` object (0 New … 5 Not Interested). **Never renumber, reorder or reuse a status value.** Only add new ones at the end.
@@ -85,8 +90,8 @@ leads: '++id, &siteKey, nameLower, createdAt, updatedAt, [status+createdAt], [in
 - Pages of 25 rows, read through indexed queries. Never load the whole table into React state. Use `useLiveQuery` for reactive reads.
 - In Chromium, IndexedDB counts and cursors cost one step per record, and each cursor step is a round trip. So rows never wait for a count. Unfiltered views use the whole-store count. Filtered views make one pass that yields both the ordered keys and the total.
 - Free-text search and other filters the index can't answer read records in batches of 1,000 (`matchingIds` in the repository), filter in memory, and order the matches by the index's key list. Don't add a per-record cursor `filter()` to the dashboard path. Export may use one.
-- CSV columns follow PROJECT.md §12. Multiple values in one cell are joined with `"; "`. Write a UTF-8 BOM and escape fields per RFC 4180. To block formula injection, prefix any cell starting with `= + - @ \t \r` with `'`; this includes phone numbers. Filename: `leadlet-leads-YYYY-MM-DD.csv`. Download through a Blob URL and an `<a>` element, then revoke the URL.
-- JSON backup: `{"format":"leadlet-backup","version":1,"exportedAt":…,"leads":[…]}`. Restore rejects files over 25 MB and unknown versions, validates every record, writes everything in a single transaction, and rolls back the whole restore if anything fails. Merge modes: skip existing (the default), replace if newer (compared by `updatedAt`), or replace everything (only after a warning).
+- CSV columns follow PROJECT.md §12 (a Google Maps column follows Website). Multiple values in one cell are joined with `"; "`. Write a UTF-8 BOM and escape fields per RFC 4180. To block formula injection, prefix any cell starting with `= + - @ \t \r` with `'`; this includes phone numbers. Filename: `leadlet-leads-YYYY-MM-DD.csv`. Download through a Blob URL and an `<a>` element, then revoke the URL.
+- JSON backup: `{"format":"leadlet-backup","version":2,"exportedAt":…,"leads":[…]}`. Restore reads versions 1 and 2, rejects files over 25 MB and unknown versions, validates every record, writes everything in a single transaction, and rolls back the whole restore if anything fails. Merge modes: skip existing (the default), replace if newer (compared by `updatedAt`), or replace everything (only after a warning).
 - Handle `QuotaExceededError` and an unavailable database by showing an error. Never report success before the transaction has committed.
 
 ## Testing

@@ -1,4 +1,4 @@
-import { ArrowUpRight, AtSign, Check, CircleCheck, Globe, LoaderCircle, Mail, Phone, RotateCw, ScanSearch, Tag } from 'lucide-react';
+import { ArrowUpRight, AtSign, Check, CircleCheck, Globe, LoaderCircle, MapPin, Mail, Phone, RotateCw, ScanSearch, Tag } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { STATUS_OPTIONS } from '@/components/leads/options';
 import { Badge } from '@/components/ui/badge';
@@ -12,7 +12,7 @@ import { describeError } from '@/features/leads/hooks';
 import { leadRepository } from '@/features/leads/repository';
 import type { Lead } from '@/features/leads/types';
 import { detectSocialPlatform, SOCIAL_LABELS, SOCIAL_PLATFORMS } from '@/lib/socials';
-import { displayHost } from '@/lib/urls';
+import { leadHost } from '@/lib/urls';
 
 type Phase =
   | { kind: 'idle' }
@@ -33,11 +33,14 @@ export function ExistingLead({
   lead,
   fresh,
   tab,
+  maps = false,
   onOpenLead,
 }: {
   lead: Lead;
   fresh: boolean;
   tab?: { host: string; session: ScanSession };
+  /** Shown for a Google Maps place (PROJECT.md §9.9): Maps icon, no rescan. */
+  maps?: boolean;
   onOpenLead: (id: number | undefined) => void;
 }) {
   // The popup scanned the page when it opened; the first Rescan shows that result straight away.
@@ -122,13 +125,16 @@ export function ExistingLead({
         }
       : fresh
         ? { title: 'Saved to Leads', detail: 'Set a status here, or open the lead to edit it.' }
-        : { title: 'Already in your leads', detail: `Added ${addedFormat.format(lead.createdAt)}. Rescan to look for new details.` };
+        : {
+            title: 'Already in your leads',
+            detail: `Added ${addedFormat.format(lead.createdAt)}.${tab ? ' Rescan to look for new details.' : ''}`,
+          };
 
   return (
     <>
       <div className="flex h-10 shrink-0 items-center gap-2 border-b bg-surface px-4">
-        <Globe className="size-3.5 text-muted-foreground" />
-        <span className="min-w-0 flex-1 truncate text-xs font-medium">{tab?.host ?? displayHost(lead.website)}</span>
+        {maps ? <MapPin className="size-3.5 text-muted-foreground" /> : <Globe className="size-3.5 text-muted-foreground" />}
+        <span className="min-w-0 flex-1 truncate text-xs font-medium">{maps ? 'Google Maps' : (tab?.host ?? leadHost(lead))}</span>
         <Badge variant="accent">
           <Check className="size-3" strokeWidth={2.5} />
           Saved
@@ -203,7 +209,7 @@ function LeadCard({ lead, onStatus }: { lead: Lead; onStatus: (status: LeadStatu
           <p className="truncate text-[13px] font-semibold" title={lead.name}>
             {lead.name}
           </p>
-          <p className="truncate text-[11.5px] text-muted-foreground">{displayHost(lead.website)}</p>
+          <p className="truncate text-[11.5px] text-muted-foreground">{leadHost(lead)}</p>
         </div>
         <Select
           aria-label="Status"

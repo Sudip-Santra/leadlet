@@ -94,7 +94,7 @@ test('1 · capture popup on a business website', async ({ context, extensionId }
 
   // The real popup, with the browser APIs answering as they would on that tab.
   const popup = await context.newPage();
-  await popup.setViewportSize({ width: 400, height: 580 });
+  await popup.setViewportSize({ width: 400, height: 600 });
   await popup.addInitScript(
     ({ url, result }) => {
       localStorage.setItem('leadlet:theme', JSON.stringify({ accent: '#2563eb', mode: 'light' }));

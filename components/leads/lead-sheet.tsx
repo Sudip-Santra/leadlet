@@ -56,7 +56,7 @@ export function LeadSheet({
       open={open}
       onOpenChange={onOpenChange}
       title={editing ? 'Edit lead' : 'Add lead'}
-      description={editing ? undefined : 'Enter the business details. Only name and website are required.'}
+      description={editing ? undefined : 'Enter the business details. A name and a website or Google Maps link are required.'}
       footer={
         <>
           {error ? (
@@ -80,7 +80,7 @@ export function LeadSheet({
           if (canSaveDraft(draft) && !saving) void save();
         }}
       >
-        <LeadFormFields draft={draft} onChange={setDraft} issues={issues} />
+        <LeadFormFields draft={draft} onChange={setDraft} issues={issues} showMapsField />
         <button type="submit" hidden />
       </form>
     </Sheet>

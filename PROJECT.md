@@ -2,8 +2,10 @@
 
 > Your leads, one click away.
 
-**Project specification | Version 1.2 | MVP | Chrome Manifest V3**
+**Project specification | Version 1.3 | MVP | Chrome Manifest V3**
 
+> v1.3 changes: Google Maps mode (capture the one business open in Maps' details panel; a how-to when none is open); `mapsUrl` field; a lead needs a website or a Google Maps link; Maps-only leads are identified by their place ID; backup format version 2.
+>
 > v1.2 changes: address field removed; social profile links are a first-class captured field (form, table, search, CSV).
 >
 > v1.1 changes: `siteKey` uniqueness, `nameLower`/`updatedAt` fields, compound indexes, stable industry keys, frozen status values, Valibot validation, deep scan inside the injected script (no host permissions by default), popup-only coordination, finalized limits and tooling.
@@ -28,6 +30,7 @@ Leadlet is a personal lead register, not a lead generation service, bulk scraper
 | Feature | MVP |
 |---|---|
 | Capture current website | Yes |
+| Capture the business open on Google Maps | Yes, one at a time, from its details panel |
 | Scan footer, contact and about pages | Yes, bounded, same-origin only |
 | Review and edit before saving | Yes |
 | Multiple phone numbers and emails | Yes |
@@ -50,7 +53,7 @@ Leadlet is a personal lead register, not a lead generation service, bulk scraper
 1. Install the extension and optionally pin it to the toolbar.
 2. Visit a business website and click Leadlet.
 3. Leadlet scans the current page and displays detected fields.
-4. If important fields are missing, offer a deeper scan of relevant same-origin pages. No extra site permission is requested (see §9.9).
+4. If important fields are missing, offer a deeper scan of relevant same-origin pages. No extra site permission is requested (see §9.10).
 5. User reviews or edits fields and clicks Add to Leads.
 6. Save locally and display success with a View Leads action.
 
@@ -60,7 +63,17 @@ No account or configuration is required. Unsupported pages such as chrome:// URL
 
 Normalize the current website URL, derive its `siteKey` and look it up. Show Already saved, current status, View Lead and Rescan actions. Rescan must never silently overwrite existing values or reset status. Show a comparison and allow explicit merging or replacement.
 
-### 3.3 Managing leads
+### 3.3 Capturing from Google Maps
+
+1. Search Google Maps (for example "restaurants near me") and click a business, so its details panel is open.
+2. Click Leadlet. It reads that one business from the panel: name, phone, website, Google Maps link, the email and social links the listing shows (WhatsApp, Instagram, …), and an industry guessed from the category.
+3. The user reviews the editable form and clicks Add to Leads. A business already saved shows Already saved.
+4. For the next business, the user clicks it in Maps and opens Leadlet again. Leadlet captures one business at a time; it never collects the whole results list.
+5. With no business open (a results list, the map alone), the popup shows step-by-step instructions instead.
+
+The normal website scan is unchanged everywhere else. On Google Maps pages it does not run, so the Google page itself is never captured as a lead.
+
+### 3.4 Managing leads
 
 Open a full extension dashboard in a browser tab. Search, filter, sort, edit, change status, delete and export records. All changes persist immediately after successful database transactions.
 
@@ -173,8 +186,9 @@ This is a proposed layout; adapt entrypoint conventions to the installed WXT ver
 | id | number | Auto-increment primary key |
 | name | string | Required, editable business name |
 | nameLower | string | Derived: `name.trim().toLocaleLowerCase()`; used for case-insensitive sorting. Never user-edited. |
-| website | string | Required, normalized display origin (e.g. `https://www.acme.com`) |
-| siteKey | string | Derived, unique: lowercase host without leading `www.`, without scheme/port (e.g. `acme.com`). Identity key for duplicates. |
+| website | string | Optional, normalized display origin (e.g. `https://www.acme.com`). A lead needs a website, a Maps link, or both. |
+| mapsUrl | string | Optional, canonical Google Maps place link `https://maps.google.com/?cid=<decimal id>` |
+| siteKey | string | Derived, unique: from `website` when present (lowercase host without leading `www.`, without scheme/port, e.g. `acme.com`), otherwise `maps:<cid>` from `mapsUrl`. Identity key for duplicates. |
 | phones | string[] | Optional, deduplicated |
 | emails | string[] | Optional, deduplicated |
 | industry | IndustryKey | Optional, stable slug from the controlled list (e.g. `interior_design`) |
@@ -210,7 +224,8 @@ export interface Lead {
   id?: number;
   name: string;
   nameLower: string;
-  website: string;
+  website?: string;
+  mapsUrl?: string;
   siteKey: string;
   phones?: string[];
   emails?: string[];
@@ -221,6 +236,8 @@ export interface Lead {
   updatedAt: number;
 }
 ```
+
+A Maps-only lead (no website) is identified by its place: `siteKey` is `maps:<cid>`, which can't collide with a hostname. When a website is present it decides identity, so a place and a website scan of the same site are duplicates, and branches of a chain that share one website are one lead.
 
 Derived fields (`nameLower`, `siteKey`) are computed only by the repository, never by UI code. Store full canonical social URLs rather than handles because profile paths vary by platform. Omit empty optional fields. Do not store confidence scores or source evidence permanently; keep them in the preview only. Industry keys, like status values, are persisted and must never be renamed without a Dexie migration.
 
@@ -258,11 +275,12 @@ class LeadletDB extends Dexie {
   leads!: Table<Lead, number>;
   constructor() {
     super('Leadlet');
-    this.version(1).stores({
-      leads:
-        '++id, &siteKey, nameLower, createdAt, updatedAt, ' +
-        '[status+createdAt], [industry+createdAt]',
-    });
+    const leads =
+      '++id, &siteKey, nameLower, createdAt, updatedAt, ' +
+      '[status+createdAt], [industry+createdAt]';
+    this.version(1).stores({ leads });
+    // v2: website optional, mapsUrl added; indexes unchanged, existing records stay valid.
+    this.version(2).stores({ leads }).upgrade(() => {});
   }
 }
 export const db = new LeadletDB();
@@ -352,7 +370,18 @@ Social links are a primary output of a scan, not a by-product. Sources in priori
 
 Transient candidate structure: value, source page, source type, confidence (high/medium/low). High: explicit structured data or contact link; medium: contact/footer text; low: general text inference. Confidence is heuristic, not verification. Show alternative candidates and missing-field labels. Never fabricate data.
 
-### 9.9 Crawl limits and failure handling
+### 9.9 Google Maps mode
+
+- Applies when the active tab is `https://www.google.<tld>/maps…` (or `maps.google.<tld>`). A separate bundled script (`/maps-extractor.js`) is injected instead of the website extractor; same `activeTab` + `scripting` permissions, no network requests at all.
+- Reads only the details panel of the one business the user has open (`[role="main"]` labelled with the place's name): name, category, website link, phone, email addresses and other links shown on the listing. Links are kept only if they classify as a social profile (`lib/socials.ts`). Reviews, ratings, hours, photos, the address and the results list are never read.
+- Never scrolls, clicks, opens listings, follows links or fetches pages, from Google or from the businesses' websites. Ad click-throughs (`/aclk`) are not resolved; Google redirects (`/url?q=`) are unwrapped locally.
+- Place identity comes from the feature ID in the page URL (`!1s0x…:0x…`); the second half, as a decimal, is the `cid` in `mapsUrl`. A search that matches one business opens it at once and adds the ID to the URL a few seconds later; read before that, the place has no `mapsUrl` and can be saved by its website, or the user reads the page again.
+- Phones are kept as Maps shows them unless written with `+`; the Maps UI locale says nothing reliable about the place's country.
+- Industry comes from the Maps category: the keyword dictionary plus Maps category terms (e.g. "Business to business service" → Professional Services). A shop word alone ("Hardware store") gives Retail; a category that names none of the industries gives Other (low confidence, the user can change it); a tie leaves it empty.
+- Limits: 500 characters per value, 20 links and 20 emails. Results are validated in the popup like any other page output.
+- Google may change its page structure at any time; when no business is recognised the popup shows the how-to steps and the user can still add a lead by hand.
+
+### 9.10 Crawl limits and failure handling
 
 - Only after user action; maximum three additional pages per scan.
 - Fetching happens inside the injected extractor (isolated world of the active tab), so requests are same-origin and need no host permission beyond activeTab. Verify this in Phase 1 with a spike; if it fails on real sites, fall back to requesting the single origin's optional host permission from a user click and fetching from the popup.
@@ -382,7 +411,7 @@ Illustrative manifest configuration (WXT generates the final manifest):
 ```
 
 - activeTab grants temporary access after a user gesture; scripting injects the extractor, which also performs the same-origin deeper scan.
-- No host permissions in MVP. `optional_host_permissions` is added only if the Phase 1 spike (§9.9) shows in-page fetching is insufficient; then request one origin at a time from a direct user click, never at installation.
+- No host permissions in MVP. `optional_host_permissions` is added only if the Phase 1 spike (§9.10) shows in-page fetching is insufficient; then request one origin at a time from a direct user click, never at installation.
 - IndexedDB does not require the storage permission. Add storage only if chrome.storage is used for preferences.
 - CSV/JSON downloads can use an anchor with a Blob URL in an extension page; downloads permission is unnecessary for this approach.
 - No identity, alarms, webRequest, history, cookies or broad tabs permission in MVP.
@@ -392,15 +421,17 @@ Illustrative manifest configuration (WXT generates the final manifest):
 
 ### 11.1 Capture popup
 
-Width 400 px, scrollable content, sticky primary action. Header: Leadlet logo/name, Open Dashboard icon. Show current domain, scan progress, existing lead indicator, editable fields and status default New. Phone, email and social link inputs support adding and removing entries; each social link shows its detected platform. Industry is a searchable select. Actions: Add to Leads, Scan Contact Pages, Rescan. Missing optional fields display Not found without blocking save. Required name and website must be valid.
+Width 400 px, scrollable content, sticky primary action. Header: Leadlet logo/name, Open Dashboard icon. Show current domain, scan progress, existing lead indicator, editable fields and status default New. Phone, email and social link inputs support adding and removing entries; each social link shows its detected platform. Industry is a searchable select. Actions: Add to Leads, Scan Contact Pages, Rescan. Missing optional fields display Not found without blocking save. The name is required, plus a valid website or Google Maps link.
 
 States: initial, scanning, partial, ready, duplicate, saving, saved, unsupported page, error. Prevent duplicate clicks during save. If popup closes, unsaved preview may be lost; dashboard data must remain intact. Do not promise background completion for closed popup in MVP.
+
+Google Maps mode: the site strip shows "Google Maps" with a read-again button. With a business open, the usual form and Add to Leads; after saving (or for a business already saved) the same saved view as for websites, with its status control. With no business open, a numbered how-to: search, click a business, click Leadlet, repeat for the next one.
 
 ### 11.2 Dashboard
 
 Full browser tab, slate neutrals with a user-selectable accent colour (default `#2563EB`; eight presets plus any custom hex, set in Settings → Appearance), light/dark/system themes. Compact controls: 30 px buttons, 32 px inputs, 2 px corner radius. Light/dark/system switch in the dashboard header. Full-width layout. Header includes total count, Export and Add lead (opens a right-side sheet). No summary stat cards or analytics charts.
 
-Table columns: Client, Website, Phone, Email, Socials (compact platform icons/labels linking out), Industry, Status, Date Added, Actions. Provide search across name, website, email, phone and social URLs; filters by status and industry; sort by newest/oldest/name; pagination; empty and no-results states. Inline status selector persists immediately. Edit drawer contains all fields. Delete requires confirmation. Open website and social links in a new tab; use safe HTTP(S) URLs and noopener. Email/phone links are user-triggered only.
+Table columns: Client, Website (or the Google Maps link when there is no website), Phone, Email, Socials (compact platform icons/labels linking out), Industry, Status, Date Added, Actions. Provide search across name, website, email, phone and social URLs; filters by status and industry; sort by newest/oldest/name; pagination; empty and no-results states. Inline status selector persists immediately. Edit drawer contains all fields. Delete requires confirmation. Open website and social links in a new tab; use safe HTTP(S) URLs and noopener. Email/phone links are user-triggered only.
 
 ### 11.3 Settings
 
@@ -423,15 +454,17 @@ Allow any manual transition; do not impose a sales workflow. Use readable labels
 
 ### CSV export
 
-Export all records by default; optionally export current filtered results. Columns: Client Name, Website, Phone Numbers, Email Addresses, Industry, Instagram, Facebook, LinkedIn, X, YouTube, WhatsApp, Pinterest, TikTok, Status, Date Added. Join multiple values within a cell using semicolon-space. Convert numeric statuses to labels and timestamps to ISO dates. Escape double quotes, commas and line breaks correctly; use UTF-8 BOM for spreadsheet compatibility. Neutralize spreadsheet formula injection for cells beginning with =, +, -, @ or dangerous control characters, including phone values, by using safe text escaping. CSV is not the canonical restore format.
+Export all records by default; optionally export current filtered results. Columns: Client Name, Website, Google Maps, Phone Numbers, Email Addresses, Industry, Instagram, Facebook, LinkedIn, X, YouTube, WhatsApp, Pinterest, TikTok, Status, Date Added. Join multiple values within a cell using semicolon-space. Convert numeric statuses to labels and timestamps to ISO dates. Escape double quotes, commas and line breaks correctly; use UTF-8 BOM for spreadsheet compatibility. Neutralize spreadsheet formula injection for cells beginning with =, +, -, @ or dangerous control characters, including phone values, by using safe text escaping. CSV is not the canonical restore format.
 
 Filename: leadlet-leads-YYYY-MM-DD.csv. Create Blob, download via temporary anchor, revoke object URL after use. No server or Google authorization.
 
 ### JSON backup and restore
 
 ```json
-{"format":"leadlet-backup","version":1,"exportedAt":1796601600000,"leads":[]}
+{"format":"leadlet-backup","version":2,"exportedAt":1796601600000,"leads":[]}
 ```
+
+Version 2 adds the optional `mapsUrl` and makes `website` optional; restore accepts versions 1 and 2.
 
 Validate file type, size, schema version, field lengths, URL schemes and enum values before import. File limit 25 MB; revisit with benchmarks. Recompute `siteKey`/`nameLower` on import rather than trusting the file. Show preview counts and duplicates (matched by `siteKey`). Default to merge and skip existing records; offer "replace if newer" (by `updatedAt`) and full replacement after warning and backup recommendation. Reassign local IDs. Perform writes transactionally; rollback on failure. Reject unsupported versions with clear message. Backups contain personal/business contact data in plaintext; warn users to store securely.
 
@@ -488,7 +521,7 @@ Use local HTML fixtures rather than relying on live websites. Test static busine
 - Capture returns only approved fields and never fabricates missing data.
 - User can save a valid name and website even if other fields are missing.
 - New records default to New; rescan does not reset status.
-- Duplicate capture (including http/https and www/non-www variants) is detected and requires explicit update.
+- Duplicate capture (including http/https and www/non-www variants, and the same Google Maps place) is detected and requires explicit update.
 - Data survives browser restart within the same profile and extension installation.
 - CSV opens with correct Unicode and column alignment; JSON round-trip preserves records.
 - Failed or aborted scans do not destroy existing data.
@@ -499,7 +532,7 @@ Use local HTML fixtures rather than relying on live websites. Test static busine
 
 | Phase | Deliverables |
 |---|---|
-| 1. Foundation | WXT setup, manifest, design tokens, popup/dashboard entrypoints, Dexie schema, in-page same-origin fetch spike (§9.9) |
+| 1. Foundation | WXT setup, manifest, design tokens, popup/dashboard entrypoints, Dexie schema, in-page same-origin fetch spike (§9.10) |
 | 2. Extraction | Current-page extractor, normalization, candidate ranking, optional deeper scan |
 | 3. Capture | Editable preview, duplicate detection, manual add, save/error states |
 | 4. Dashboard | Table, search, filters, pagination, edit/delete, status management |
@@ -519,6 +552,7 @@ Scaffold WXT with its React template, install dependencies, configure Tailwind/s
 - No guarantee that every website exposes accurate or complete contacts; manual review remains essential.
 - JS-only additional pages, anti-automation restrictions and inaccessible pages may prevent deeper extraction.
 - Industry classification is heuristic.
+- Google Maps mode depends on Google's page structure, which can change without notice. Maps listings rarely show email addresses.
 - Postal addresses are deliberately not captured; add them as a field in a later schema version if needed.
 - Free-text search is a filtered scan, not an index; acceptable at the 10,000-lead target, revisit beyond.
 - One record per normalized website is a deliberate MVP simplification; multi-tenant directories may need path-based identity later.

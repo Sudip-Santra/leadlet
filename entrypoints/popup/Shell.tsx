@@ -1,4 +1,4 @@
-import { Globe, LayoutDashboard, LoaderCircle, Plus, ScanSearch } from 'lucide-react';
+import { Globe, LayoutDashboard, LoaderCircle, MapPin, Plus, ScanSearch } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Logo } from '@/components/brand/logo';
 import { Badge } from '@/components/ui/badge';
@@ -23,7 +23,7 @@ export function openDashboard(leadId?: number) {
  */
 export function PopupFrame({ compact = false, children }: { compact?: boolean; children: ReactNode }) {
   return (
-    <div className={cn('flex w-[400px] flex-col bg-background', !compact && 'h-[580px]')}>
+    <div className={cn('flex w-[400px] flex-col bg-background', !compact && 'h-[600px]')}>
       <header className="flex h-11 shrink-0 items-center justify-between border-b px-4">
         <Logo />
         <Button variant="ghost" size="sm" title="Open dashboard" onClick={() => openDashboard()} className="-mr-1.5 text-muted-foreground hover:text-foreground">
@@ -37,18 +37,22 @@ export function PopupFrame({ compact = false, children }: { compact?: boolean; c
 }
 
 /** The capture layout while the page is being read: same size and structure as the form it becomes. */
-export function CaptureShell({ host }: { host?: string }) {
+export function CaptureShell({ host, maps = false }: { host?: string; maps?: boolean }) {
   return (
     <>
-      <SiteStrip host={host}>
+      <SiteStrip host={host} maps={maps}>
         <ScanningBadge />
       </SiteStrip>
-      <ScanningBody host={host} />
+      <ScanningBody host={host} maps={maps} />
       <footer className="flex h-12 shrink-0 items-center justify-between gap-2 border-t bg-background px-4">
-        <Button variant="ghost" size="sm" disabled>
-          <ScanSearch />
-          Scan contact pages
-        </Button>
+        {maps ? (
+          <span />
+        ) : (
+          <Button variant="ghost" size="sm" disabled>
+            <ScanSearch />
+            Scan contact pages
+          </Button>
+        )}
         <Button disabled>
           <Plus />
           Add to Leads
@@ -58,11 +62,15 @@ export function CaptureShell({ host }: { host?: string }) {
   );
 }
 
-export function SiteStrip({ host, children }: { host?: string; children?: ReactNode }) {
+export function SiteStrip({ host, detail, maps = false, children }: { host?: string; detail?: string; maps?: boolean; children?: ReactNode }) {
+  const Icon = maps ? MapPin : Globe;
   return (
     <div className="flex h-10 shrink-0 items-center gap-2 border-b bg-surface px-4">
-      <Globe className="size-3.5 text-muted-foreground" />
-      <span className="min-w-0 flex-1 truncate text-xs font-medium">{host}</span>
+      <Icon className="size-3.5 shrink-0 text-muted-foreground" />
+      <span className="min-w-0 flex-1 truncate text-xs font-medium" title={detail ? `${host ?? ''} · ${detail}` : undefined}>
+        {host}
+        {detail ? <span className="font-normal text-muted-foreground"> · {detail}</span> : null}
+      </span>
       {children}
     </div>
   );
@@ -78,15 +86,15 @@ export function ScanningBadge() {
 }
 
 /** Placeholder for the form fields: a status line and field-shaped blocks. */
-export function ScanningBody({ host }: { host?: string }) {
+export function ScanningBody({ host, maps = false }: { host?: string; maps?: boolean }) {
   return (
     <div className="min-h-0 flex-1 overflow-hidden px-4 py-3.5" aria-busy="true">
       <div role="status" className="mb-4 flex items-center gap-3 rounded-box border bg-surface px-3 py-2.5">
         <LoaderCircle className="size-4 shrink-0 animate-spin text-primary" />
         <div className="min-w-0 space-y-0.5">
-          <p className="text-[12.5px] font-medium leading-tight">Scanning page…</p>
+          <p className="text-[12.5px] font-medium leading-tight">{maps ? 'Reading the listing…' : 'Scanning page…'}</p>
           <p className="truncate text-[11.5px] leading-tight text-muted-foreground">
-            Fetching contact details{host ? ` from ${host}` : ''}
+            {maps ? 'Collecting the business open on Google Maps' : `Fetching contact details${host ? ` from ${host}` : ''}`}
           </p>
         </div>
       </div>
