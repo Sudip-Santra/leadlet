@@ -2,7 +2,7 @@
   "name": "leadlet",
   "description": "Capture and manage business leads directly from websites.",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "MIT",
   "author": "Sudip Santra",
   "homepage": "https://leadlet.cloud",

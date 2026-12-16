@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<!-- Store screenshot 5: a map page with one business open, in the structure Leadlet's Maps reader
+     reads (role="main" panel labelled with the name, data-item-id rows). Fictional business, drawn map,
+     no Google branding. Rendered by tests/store/screenshots.spec.ts. -->
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Copperleaf Salon</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1280px; height: 800px; overflow: hidden; font-family: system-ui, "Segoe UI", Roboto, sans-serif; color: #1f1f1f; background: #e8eaed; position: relative; }
+  .map { position: absolute; inset: 0; }
+  .rail { position: absolute; left: 0; top: 0; bottom: 0; width: 64px; background: #fff; border-right: 1px solid #e3e3e3; display: flex; flex-direction: column; align-items: center; gap: 22px; padding-top: 18px; }
+  .rail span { width: 22px; height: 3px; background: #5f6368; border-radius: 2px; box-shadow: 0 7px 0 #5f6368, 0 -7px 0 #5f6368; margin-top: 8px; }
+  .rail i { width: 26px; height: 26px; border-radius: 50%; background: #eef1f4; display: block; }
+  .side { position: absolute; left: 64px; top: 0; bottom: 0; width: 420px; background: #fff; box-shadow: 2px 0 8px rgba(0,0,0,.12); overflow: hidden; }
+  .search { margin: 14px 16px 0; height: 48px; border-radius: 24px; box-shadow: 0 1px 4px rgba(0,0,0,.25); display: flex; align-items: center; padding: 0 20px; font-size: 15px; color: #3c4043; gap: 12px; }
+  .search b { margin-left: auto; width: 16px; height: 16px; border: 2px solid #5f6368; border-radius: 50%; position: relative; }
+  .photo { margin-top: 14px; height: 168px; background: linear-gradient(135deg, #b07a52 0%, #d9b38c 45%, #8c5a3c 100%); position: relative; }
+  .photo::after { content: ""; position: absolute; left: 36px; bottom: 0; width: 120px; height: 120px; background: rgba(255,255,255,.18); border-radius: 60px 60px 0 0; }
+  .body { padding: 16px 24px 0; }
+  h1 { margin: 0; font-size: 24px; font-weight: 400; line-height: 1.25; }
+  .rating { margin-top: 6px; font-size: 14px; color: #3c4043; }
+  .rating em { font-style: normal; color: #e7711b; letter-spacing: 1px; }
+  .cat { margin-top: 2px; background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: #5f6368; }
+  .tabs { margin: 14px -24px 0; display: flex; border-bottom: 1px solid #e3e3e3; font-size: 14px; }
+  .tabs div { flex: 1; text-align: center; padding: 12px 0; color: #5f6368; }
+  .tabs .on { color: #0b57d0; border-bottom: 3px solid #0b57d0; font-weight: 500; }
+  .actions { display: flex; justify-content: space-around; padding: 16px 0 14px; border-bottom: 1px solid #e3e3e3; margin: 0 -24px; }
+  .actions div { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12.5px; color: #0b57d0; }
+  .actions i { width: 40px; height: 40px; border-radius: 50%; background: #c2e7ff; display: block; }
+  .actions div:first-child i { background: #0b57d0; }
+  .row { display: flex; align-items: center; gap: 22px; padding: 12px 0; font-size: 14px; border: 0; background: none; width: 100%; text-align: left; font-family: inherit; color: inherit; text-decoration: none; }
+  .row .ic { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #0b57d0; flex: none; }
+  .open { color: #188038; }
+  .links { display: flex; gap: 10px; padding: 8px 0 0 40px; font-size: 13px; }
+  .links a { color: #0b57d0; text-decoration: none; padding: 6px 12px; border: 1px solid #dadce0; border-radius: 16px; }
+  .chips { position: absolute; left: 500px; top: 20px; display: flex; gap: 8px; }
+  .chips div { background: #fff; border-radius: 16px; padding: 7px 14px; font-size: 13px; color: #3c4043; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+</style>
+</head>
+<body>
+<svg class="map" width="1280" height="800" viewBox="0 0 1280 800" aria-hidden="true">
+  <rect width="1280" height="800" fill="#eef0ea"/>
+  <path d="M484 520 C620 470 700 560 840 530 S1080 430 1280 470 L1280 800 L484 800 Z" fill="#aadaff"/>
+  <rect x="560" y="140" width="190" height="130" rx="6" fill="#c8e6c2"/>
+  <rect x="1010" y="250" width="150" height="110" rx="6" fill="#c8e6c2"/>
+  <g stroke="#ffffff" stroke-linecap="round" fill="none">
+    <path d="M484 330 L1280 300" stroke-width="16"/>
+    <path d="M800 0 L860 800" stroke-width="14"/>
+    <path d="M484 120 L1280 200" stroke-width="9"/>
+    <path d="M640 0 L600 470" stroke-width="9"/>
+    <path d="M980 0 L1040 470" stroke-width="9"/>
+    <path d="M484 430 L1280 400" stroke-width="7"/>
+    <path d="M700 60 L760 330 M900 220 L940 420 M1120 120 L1150 410" stroke-width="5"/>
+  </g>
+  <path d="M484 330 L1280 300" stroke="#fde293" stroke-width="10" stroke-linecap="round"/>
+  <g font-family="system-ui, sans-serif" font-size="12" fill="#70757a">
+    <text x="575" y="210">Elm Park</text>
+    <text x="1025" y="310">Kingsmead Green</text>
+    <text x="900" y="600" fill="#4a90c2">River Wey</text>
+    <text x="660" y="322" fill="#7a6a2b">High Street</text>
+  </g>
+  <g transform="translate(700 400)">
+    <path d="M0 -38 C-15 -38 -24 -27 -24 -15 C-24 2 0 18 0 18 C0 18 24 2 24 -15 C24 -27 15 -38 0 -38 Z" fill="#ea4335"/>
+    <circle cy="-15" r="8" fill="#a50e0e"/>
+  </g>
+  <text x="728" y="388" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#b3261e">Copperleaf Salon</text>
+</svg>
+
+<div class="chips"><div>Restaurants</div><div>Hotels</div><div>Things to do</div><div>Pharmacies</div></div>
+
+<nav class="rail"><span></span><i></i><i></i><i></i></nav>
+
+<div class="side">
+  <div class="search">hair salons near me<b></b></div>
+  <div role="main" aria-label="Copperleaf Salon">
+    <div class="photo"></div>
+    <div class="body">
+      <h1>Copperleaf Salon</h1>
+      <div class="rating">4.8 <em>★★★★★</em> (212)</div>
+      <button class="cat DkEaL">Hair salon</button>
+      <div class="tabs"><div class="on">Overview</div><div>Reviews</div><div>About</div></div>
+      <div class="actions"><div><i></i>Directions</div><div><i></i>Save</div><div><i></i>Nearby</div><div><i></i>Share</div></div>
+      <div role="region" aria-label="Information for Copperleaf Salon">
+        <button class="row" data-item-id="address"><span class="ic"></span><div class="Io6YTe">14 High Street, Guildford GU1 3AA</div></button>
+        <div class="row"><span class="ic"></span><span><span class="open">Open</span> · Closes 7 pm</span></div>
+        <a class="row" data-item-id="authority" href="https://copperleafsalon.example/"><span class="ic"></span><div class="Io6YTe">copperleafsalon.example</div></a>
+        <button class="row" data-item-id="phone:tel:02079460318"><span class="ic"></span><div class="Io6YTe">020 7946 0318</div></button>
+      </div>
+      <div class="links">
+        <a href="https://www.instagram.com/copperleafsalon">Instagram</a>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

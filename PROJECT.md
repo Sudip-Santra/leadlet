@@ -402,7 +402,7 @@ Illustrative manifest configuration (WXT generates the final manifest):
 {
   "manifest_version": 3,
   "name": "Leadlet",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Capture and manage business leads directly from websites.",
   "permissions": ["activeTab", "scripting"],
   "action": {"default_popup": "popup.html"},

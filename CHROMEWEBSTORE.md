@@ -47,7 +47,7 @@ Upload the zip from `pnpm zip` (in `.output/`). Run the full check first:
 pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm test:e2e && pnpm zip
 ```
 
-The version shown in the store comes from `package.json` (currently **1.0.0**).
+The version shown in the store comes from `package.json` (currently **1.1.0**).
 
 ---
 
@@ -247,6 +247,7 @@ All data stays in the browser. chrome:// pages can't be scanned.
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
 | 1.0.0 | 2026-12-07 | First release: one-click capture with an optional deeper scan, editable preview, duplicate detection and rescan-merge, dashboard (search, filters, statuses), CSV export, JSON backup/restore. | Rejected 2026-12-08 (description keywords), fixed and resubmitted; **published 2026-12-09** |
+| 1.1.0 | 2026-12-16 | Google Maps mode: capture the business open in Maps' details panel (name, category, phone, website, Maps link, any email and social links on the listing), or a how-to when none is open. Leads can be saved with a website, a Google Maps link, or both; CSV gains a Google Maps column; backup format version 2. Industry from the Maps category. Taller popup (600px). No new permissions. | Ready to submit |
 
 ## Review Notes
 

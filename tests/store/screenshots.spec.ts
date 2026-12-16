@@ -157,19 +157,70 @@ test('4 · settings: export, backup and restore', async ({ dashboard }) => {
   await dashboard.screenshot({ path: path.join(OUT, 'screenshot-4-settings.png') });
 });
 
+test('5 · capture popup on Google Maps', async ({ context, extensionId }) => {
+  // A drawn map page (store-assets/demo-maps.html) served at a Maps place URL, read by the built reader.
+  const PLACE = 'https://www.google.com/maps/place/Copperleaf+Salon/@51.2362,-0.5704,15z/data=!3m1!4b1!4m6!3m5!1s0x4875d0a2b1c3d4e5:0x3e8f1a2b4c5d6e7f';
+  const site = await context.newPage();
+  await site.setViewportSize({ width: W, height: H });
+  await site.route('https://www.google.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html; charset=utf-8', body: readFileSync(path.join(OUT, 'demo-maps.html'), 'utf8') }),
+  );
+  await site.goto(PLACE);
+  const background = await site.screenshot();
+  await site.addScriptTag({ path: path.resolve('.output/chrome-mv3/maps-extractor.js') });
+  const raw = await site.evaluate(() => (globalThis as unknown as Record<string, () => unknown>).__leadletMapsScan!());
+
+  const popup = await context.newPage();
+  await popup.setViewportSize({ width: 400, height: 600 });
+  await popup.addInitScript(
+    ({ url, result }) => {
+      localStorage.setItem('leadlet:theme', JSON.stringify({ accent: '#2563eb', mode: 'light' }));
+      const c = (globalThis as unknown as { chrome: { tabs: { query: unknown }; scripting: { executeScript: unknown } } }).chrome;
+      c.tabs.query = () => Promise.resolve([{ id: 1, url }]);
+      c.scripting.executeScript = (opts: { files?: string[] }) => Promise.resolve(opts.files ? [] : [{ result }]);
+    },
+    { url: PLACE, result: raw },
+  );
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await expect(popup.getByText(/\d+ found/)).toBeVisible();
+  await expect(popup.getByRole('textbox', { name: 'Business name' })).toHaveValue('Copperleaf Salon');
+  await popup.mouse.move(0, 0);
+  const popupPng = await popup.screenshot();
+
+  const canvas = await context.newPage();
+  await canvas.setViewportSize({ width: W, height: H });
+  await canvas.setContent(`
+    <body style="margin:0;width:${W}px;height:${H}px;overflow:hidden;position:relative">
+      <img src="${dataUrl(background)}" style="position:absolute;inset:0;filter:brightness(.97)">
+      <img src="${dataUrl(popupPng)}" style="position:absolute;top:10px;right:24px;width:400px;
+        border:1px solid rgba(0,0,0,.12);border-radius:2px;box-shadow:0 18px 50px rgba(0,0,0,.22),0 2px 8px rgba(0,0,0,.08)">
+    </body>`);
+  await canvas.screenshot({ path: path.join(OUT, 'screenshot-5-google-maps.png') });
+});
+
 test('promo tile 440×280', async ({ context }) => {
-  const icon = readFileSync(path.resolve('assets/brand/leadlet-icon.svg'), 'utf8');
+  // Dark, so it stands out on the store's light pages; one headline and two tags, legible at half size.
+  const capsules = `<rect x="88" y="67" width="110" height="34" rx="17" opacity=".45"/><rect x="57" y="111" width="140" height="34" rx="17"/><rect x="71" y="155" width="96" height="34" rx="17" opacity=".72"/>`;
+  const inter = readFileSync(path.resolve('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')).toString('base64');
+  const tag = (text: string) =>
+    `<span style="font-size:12.5px;font-weight:600;color:#dbeafe;padding:6px 11px;border-radius:2px;background:rgba(59,130,246,.16);box-shadow:inset 0 0 0 1px rgba(96,165,250,.45)">${text}</span>`;
   const page = await context.newPage();
   await page.setViewportSize({ width: 440, height: 280 });
   await page.setContent(`
-    <body style="margin:0;width:440px;height:280px;background:#2563eb;color:#fff;font-family:system-ui,sans-serif;
-      display:flex;flex-direction:column;justify-content:center;padding:0 40px;box-sizing:border-box">
-      <div style="display:flex;align-items:center;gap:14px">
-        <div style="width:56px;height:56px;border-radius:2px;overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.35)">${icon.replace('<svg', '<svg width="56" height="56"')}</div>
-        <div style="font-size:34px;font-weight:700;letter-spacing:-.01em">Leadlet</div>
+    <style>@font-face{font-family:Inter;src:url(data:font/woff2;base64,${inter}) format('woff2');font-weight:100 900}</style>
+    <body style="margin:0;width:440px;height:280px;overflow:hidden;position:relative;font-family:Inter,sans-serif;color:#fff;background:#0b1220">
+      <div style="position:absolute;width:380px;height:380px;right:-140px;top:-120px;background:radial-gradient(closest-side,rgba(37,99,235,.55),transparent)"></div>
+      <div style="position:absolute;inset:0;padding:0 34px;display:flex;flex-direction:column;justify-content:center">
+        <div style="display:flex;align-items:center;gap:11px">
+          <div style="width:36px;height:36px;border-radius:2px;background:#2563eb;display:flex;align-items:center;justify-content:center">
+            <svg width="22" height="19" viewBox="57 67 141 122" fill="#fff">${capsules}</svg>
+          </div>
+          <span style="font-size:22px;font-weight:700;letter-spacing:-.01em">Leadlet</span>
+        </div>
+        <div style="margin-top:22px;font-size:29px;font-weight:750;line-height:1.1;letter-spacing:-.025em">Capture business leads<br><span style="color:#60a5fa">in one click.</span></div>
+        <div style="margin-top:18px;display:flex;gap:8px">${tag('Websites')}${tag('Google Maps')}</div>
       </div>
-      <div style="margin-top:18px;font-size:19px;font-weight:600;line-height:1.3">Save business contacts<br>from any website in one click.</div>
-      <div style="margin-top:10px;font-size:13.5px;opacity:.85">Stored only in your browser. No account needed.</div>
     </body>`);
+  await page.waitForFunction(() => document.fonts.check('750 29px Inter'));
   await page.screenshot({ path: path.join(OUT, 'promo-small-440x280.png') });
 });
