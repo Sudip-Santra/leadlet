@@ -79,11 +79,6 @@ Every saved lead in one table: search, filter by status or industry, and change 
 
 <img src="store-assets/screenshot-2-dashboard.png" alt="The Leadlet dashboard: a table of saved leads with phone, email, social profiles, industry, status and date added" width="100%">
 
-### Edit a lead, in light or dark
-Leads open in a side panel. The accent colour is yours to pick, and dark mode follows your system or your choice.
-
-<img src="store-assets/screenshot-3-edit-dark.png" alt="Editing a lead in a side panel, in dark mode" width="100%">
-
 ### Export and backup
 Download a CSV for Excel, Google Sheets or your CRM, or a full JSON backup you can restore later.
 

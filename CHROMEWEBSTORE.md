@@ -1,6 +1,6 @@
 # Chrome Web Store Listing - Leadlet
 
-> Last Updated: 2026-12-09 (domain moved to leadlet.cloud)
+> Last Updated: 2026-12-17 (1.1.0: Google Maps mode)
 
 Every answer for the Chrome Web Store Developer Dashboard, kept next to the code and in the same order
 as the dashboard's tabs, so each value can be copied straight into the form. Update it whenever the
@@ -20,6 +20,26 @@ manifest, permissions, data handling or user-facing features change. Not shipped
 
 **Before you submit:** the website must be live, because the reviewer opens the privacy policy and
 homepage links. Check that https://leadlet.cloud/privacy loads.
+
+### 1.1.0 (Google Maps mode): what to change in the dashboard
+
+The 1.1.0 package was submitted on 2026-12-17. While a submission is pending review the dashboard
+locks the draft, so make these listing edits **after 1.1.0 is approved**, then **Submit for review**
+again (listing-only edits need no new package; the live version stays up meanwhile).
+
+| Where in the dashboard | Field | What to do |
+|---|---|---|
+| Package | Version | Nothing: 1.1.0 is already uploaded. The wordmark font change (Outfit) made after that zip is cosmetic and ships with the next version |
+| Store listing | Description | Paste the description in §2 if the live one doesn't yet have the "New in 1.1" Google Maps paragraph |
+| Store listing | Screenshots | Delete the old dark mode screenshot. Upload in this order: 1 capture, 2 dashboard, 3 overview (new), 4 settings, 5 Google Maps (new) |
+| Store listing | Small promo tile | Replace with the new `store-assets/promo-small-440x280.png` (grainy gradient) |
+| Privacy | Single purpose | Paste the text in §3 (mentions Google Maps listings) if it isn't there already |
+| Privacy | activeTab and scripting justifications | Paste the texts in §3 (they now cover the Google Maps reader) if they aren't there already |
+| Test instructions | Additional instructions | Paste the text in §5 (adds the Google Maps step for the reviewer) |
+| Store listing | Summary | Nothing: it comes from the package and still fits. A summary that mentions Google Maps needs a manifest change and a new version |
+
+Nothing changes in Distribution, Data usage (no new data categories: the Maps reader saves the same
+fields, and postal addresses are still not captured), Remote code or the permissions themselves.
 
 ### Domain change: leadlet.intalix.in → leadlet.cloud (2026-12-09)
 
@@ -109,7 +129,7 @@ English
 | Store icon | 128×128 PNG | ✅ Ready | `public/icon/128.png` |
 | Screenshot 1 | 1280×800 | ✅ Ready | `store-assets/screenshot-1-capture.png` |
 | Screenshot 2 | 1280×800 | ✅ Ready | `store-assets/screenshot-2-dashboard.png` |
-| Screenshot 3 | 1280×800 | ✅ Ready | `store-assets/screenshot-3-edit-dark.png` |
+| Screenshot 3 | 1280×800 | ✅ Ready | `store-assets/screenshot-3-overview.png` |
 | Screenshot 4 | 1280×800 | ✅ Ready | `store-assets/screenshot-4-settings.png` |
 | Screenshot 5 | 1280×800 | ✅ Ready | `store-assets/screenshot-5-google-maps.png` |
 | Small promo tile | 440×280 | ✅ Ready | `store-assets/promo-small-440x280.png` |
@@ -121,7 +141,7 @@ Upload the screenshots in the order above.
 **Screenshot notes**
 1. The popup open on a business website, with the name, phones, emails and social profiles it found.
 2. The dashboard with a page of leads, statuses visible, light mode.
-3. Dark mode, editing a lead in the side sheet.
+3. Overview in the website's link-preview style: the hero's grainy gradient, the headline, and screenshots 1 and 5 as two overlapping frames (added in 1.1.0; replaces the old dark mode screenshot).
 4. Settings: storage, export, backup, restore and clear all.
 5. The popup on Google Maps, filled in from the business open in the details panel (a drawn map page with no Google branding, `store-assets/demo-maps.html`; added in 1.1.0).
 
@@ -221,18 +241,18 @@ keep it in step with [docs/privacy-policy.md](docs/privacy-policy.md) in this re
 
 **Username / password**: not needed. Leadlet has no account or sign-in.
 
-**Additional instructions** (max 500 characters; this is 493)
+**Additional instructions** (max 500 characters; this is 483)
 
 ```
 No account or login needed.
 
-1. Open any business website that lists its contact details.
-2. Click the Leadlet toolbar button. It scans the page and shows the name, phones, emails and social profiles in an editable form.
-3. Optional: click "Scan contact pages" to read up to 3 pages of the same site.
-4. Click "Add to Leads".
-5. Click "Dashboard" to view, edit, filter and delete leads. Settings has CSV export and JSON backup.
+1. Open a business website that lists its contact details and click the Leadlet toolbar button. The name, phones, emails and social profiles appear in an editable form.
+2. Optional: click "Scan contact pages" to read up to 3 pages of the same site.
+3. Click "Add to Leads".
+4. On Google Maps, open one business and click Leadlet. Its details fill the same form.
+5. Click "Dashboard" to view, edit, filter and export leads.
 
-All data stays in the browser. chrome:// pages can't be scanned.
+All data stays in the browser.
 ```
 
 ---
@@ -252,7 +272,7 @@ All data stays in the browser. chrome:// pages can't be scanned.
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
 | 1.0.0 | 2026-12-07 | First release: one-click capture with an optional deeper scan, editable preview, duplicate detection and rescan-merge, dashboard (search, filters, statuses), CSV export, JSON backup/restore. | Rejected 2026-12-08 (description keywords), fixed and resubmitted; **published 2026-12-09** |
-| 1.1.0 | 2026-12-16 | Google Maps mode: capture the business open in Maps' details panel (name, category, phone, website, Maps link, any email and social links on the listing), or a how-to when none is open. Leads can be saved with a website, a Google Maps link, or both; CSV gains a Google Maps column; backup format version 2. Industry from the Maps category. Taller popup (600px). No new permissions. | Ready to submit |
+| 1.1.0 | 2026-12-16 | Google Maps mode: capture the business open in Maps' details panel (name, category, phone, website, Maps link, any email and social links on the listing), or a how-to when none is open. Leads can be saved with a website, a Google Maps link, or both; CSV gains a Google Maps column; backup format version 2. Industry from the Maps category. Taller popup (600px). No new permissions. | Submitted 2026-12-17 |
 
 ## Review Notes
 

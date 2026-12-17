@@ -130,17 +130,6 @@ test('2 · dashboard, light', async ({ dashboard }) => {
   await dashboard.screenshot({ path: path.join(OUT, 'screenshot-2-dashboard.png') });
 });
 
-test('3 · editing a lead, dark', async ({ dashboard }) => {
-  await dashboard.setViewportSize({ width: W, height: H });
-  await seed(dashboard);
-  await setTheme(dashboard, 'dark');
-  await dashboard.getByRole('button', { name: 'Actions for Sudip Studio' }).click();
-  await dashboard.getByRole('menuitem', { name: 'Edit lead' }).click();
-  await expect(dashboard.getByRole('dialog', { name: 'Edit lead' })).toBeVisible();
-  await dashboard.waitForTimeout(400); // let the sheet finish sliding in
-  await dashboard.screenshot({ path: path.join(OUT, 'screenshot-3-edit-dark.png') });
-});
-
 test('4 · settings: export, backup and restore', async ({ dashboard }) => {
   await dashboard.setViewportSize({ width: W, height: H });
   await seed(dashboard);
@@ -198,19 +187,54 @@ test('5 · capture popup on Google Maps', async ({ context, extensionId }) => {
   await canvas.screenshot({ path: path.join(OUT, 'screenshot-5-google-maps.png') });
 });
 
+test('3 · overview: websites and Google Maps (after 1 and 5)', async ({ context }) => {
+  // The link-preview look of leadlet.cloud: the website hero's grainy gradient, the headline,
+  // and screenshots 1 and 5 (rendered above) as two overlapping glass frames.
+  const b64 = (file: string) => readFileSync(file).toString('base64');
+  const inter = b64(path.resolve('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'));
+  const outfit = b64(path.resolve('assets/fonts/outfit-600.woff2'));
+  const serif = b64(path.join(OUT, 'instrument-serif.woff2'));
+  const gradient = b64(path.join(OUT, 'gradient.webp'));
+  const shot = (file: string, style: string) =>
+    `<div style="position:absolute;width:560px;padding:11px;border-radius:4px;background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.55);${style}"><img src="data:image/png;base64,${b64(path.join(OUT, file))}" style="display:block;width:100%;border-radius:2px"></div>`;
+  const capsules = `<rect x="88" y="67" width="110" height="34" rx="17" opacity=".45"/><rect x="57" y="111" width="140" height="34" rx="17"/><rect x="71" y="155" width="96" height="34" rx="17" opacity=".72"/>`;
+  const page = await context.newPage();
+  await page.setViewportSize({ width: W, height: H });
+  await page.setContent(`
+    <style>@font-face{font-family:Inter;src:url(data:font/woff2;base64,${inter}) format('woff2');font-weight:100 900}@font-face{font-family:Outfit;src:url(data:font/woff2;base64,${outfit}) format('woff2');font-weight:600}@font-face{font-family:Instrument;src:url(data:font/woff2;base64,${serif}) format('woff2')}</style>
+    <body style="margin:0;width:${W}px;height:${H}px;overflow:hidden;position:relative;font-family:Inter,sans-serif;color:#fff;background:#0b2350 url(data:image/webp;base64,${gradient}) 0 0/135% auto no-repeat">
+      <div style="position:absolute;left:76px;top:176px;width:540px">
+        <div style="display:flex;align-items:center;gap:15px">
+          <div style="width:52px;height:52px;border-radius:2px;background:#2563eb;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.25)">
+            <svg width="31" height="27" viewBox="57 67 141 122" fill="#fff">${capsules}</svg>
+          </div>
+          <span style="font-family:Outfit,Inter,sans-serif;font-size:41px;font-weight:600;letter-spacing:-.02em">Leadlet</span>
+        </div>
+        <div style="margin-top:40px;font-family:Instrument,serif;font-size:96px;line-height:.98;letter-spacing:-.01em">Your leads,<br><span style="-webkit-text-stroke:.015em currentColor;background:linear-gradient(#60a5fa,#60a5fa) no-repeat left 0 bottom .16em/100% .055em">one click</span> away.</div>
+        <div style="margin-top:30px;font-size:23px;line-height:1.45;color:rgba(232,240,252,.92)">Save a business's phones, emails and socials from its website or its Google Maps listing.</div>
+        <div style="margin-top:30px;display:flex;align-items:center;gap:11px;font-family:ui-monospace,Consolas,monospace;font-size:16px;letter-spacing:.08em;color:#dbeafe;text-shadow:0 1px 8px rgba(11,35,80,.5)"><i style="flex:none;width:8px;height:8px;border-radius:50%;background:#60a5fa"></i>FREE CHROME EXTENSION · LOCAL-FIRST</div>
+      </div>
+      ${shot('screenshot-1-capture.png', 'left:628px;top:64px')}
+      ${shot('screenshot-5-google-maps.png', 'left:692px;top:356px;box-shadow:0 24px 60px -16px rgba(8,20,62,.55)')}
+    </body>`);
+  await page.waitForFunction(() => document.fonts.check('96px Instrument') && document.fonts.check('600 41px Outfit'));
+  await page.screenshot({ path: path.join(OUT, 'screenshot-3-overview.png') });
+});
+
 test('promo tile 440×280', async ({ context }) => {
   // Dark, so it stands out on the store's light pages; one headline and two tags, legible at half size.
+  // The background is the website hero's grainy navy gradient (store-assets/gradient.webp).
+  const gradient = readFileSync(path.join(OUT, 'gradient.webp')).toString('base64');
   const capsules = `<rect x="88" y="67" width="110" height="34" rx="17" opacity=".45"/><rect x="57" y="111" width="140" height="34" rx="17"/><rect x="71" y="155" width="96" height="34" rx="17" opacity=".72"/>`;
   const inter = readFileSync(path.resolve('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')).toString('base64');
   const outfit = readFileSync(path.resolve('assets/fonts/outfit-600.woff2')).toString('base64');
   const tag = (text: string) =>
-    `<span style="font-size:12.5px;font-weight:600;color:#dbeafe;padding:6px 11px;border-radius:2px;background:rgba(59,130,246,.16);box-shadow:inset 0 0 0 1px rgba(96,165,250,.45)">${text}</span>`;
+    `<span style="font-size:12.5px;font-weight:600;color:#fff;padding:6px 11px;border-radius:2px;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)">${text}</span>`;
   const page = await context.newPage();
   await page.setViewportSize({ width: 440, height: 280 });
   await page.setContent(`
     <style>@font-face{font-family:Inter;src:url(data:font/woff2;base64,${inter}) format('woff2');font-weight:100 900}@font-face{font-family:Outfit;src:url(data:font/woff2;base64,${outfit}) format('woff2');font-weight:600}</style>
-    <body style="margin:0;width:440px;height:280px;overflow:hidden;position:relative;font-family:Inter,sans-serif;color:#fff;background:#0b1220">
-      <div style="position:absolute;width:380px;height:380px;right:-140px;top:-120px;background:radial-gradient(closest-side,rgba(37,99,235,.55),transparent)"></div>
+    <body style="margin:0;width:440px;height:280px;overflow:hidden;position:relative;font-family:Inter,sans-serif;color:#fff;background:#0b2350 url(data:image/webp;base64,${gradient}) 0 0/190% auto no-repeat">
       <div style="position:absolute;inset:0;padding:0 34px;display:flex;flex-direction:column;justify-content:center">
         <div style="display:flex;align-items:center;gap:11px">
           <div style="width:36px;height:36px;border-radius:2px;background:#2563eb;display:flex;align-items:center;justify-content:center">
