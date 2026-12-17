@@ -32,7 +32,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/banner.png" alt="Leadlet - Your leads, one click away" width="100%">
+  <img src="store-assets/screenshot-3-overview.png" alt="Leadlet - Your leads, one click away. The popup capturing a business from its website and from Google Maps" width="100%">
 </p>
 
 ---
@@ -73,6 +73,11 @@ Postal addresses are **not** captured or stored.
 Click Leadlet on a business website. Everything it found appears in a form you can edit, with how sure it is about each value.
 
 <img src="store-assets/screenshot-1-capture.png" alt="The Leadlet popup open on a business website, showing the name, phones, emails and social profiles it found" width="100%">
+
+### Google Maps
+Open a business on Google Maps and click Leadlet. The business you have open fills the same form, even when it has no website.
+
+<img src="store-assets/screenshot-5-google-maps.png" alt="The Leadlet popup on Google Maps, filled in from the business open in the details panel: name, phone, website, Maps link and industry" width="100%">
 
 ### Dashboard
 Every saved lead in one table: search, filter by status or industry, and change a status right in the row.
@@ -214,8 +219,7 @@ leadlet/
 │   └── fixtures/                 local HTML pages the extractors are tested on
 ├── docs/
 │   ├── privacy-policy.md
-│   ├── performance.md            measured numbers and what they changed
-│   └── images/banner.png         README banner
+│   └── performance.md            measured numbers and what they changed
 ├── PROJECT.md                    full product specification
 ├── CLAUDE.md                     engineering rules
 ├── CHROMEWEBSTORE.md             store listing text, permission justifications, version history
