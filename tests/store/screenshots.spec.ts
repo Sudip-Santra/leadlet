@@ -159,7 +159,7 @@ test('4 · settings: export, backup and restore', async ({ dashboard }) => {
 
 test('5 · capture popup on Google Maps', async ({ context, extensionId }) => {
   // A drawn map page (store-assets/demo-maps.html) served at a Maps place URL, read by the built reader.
-  const PLACE = 'https://www.google.com/maps/place/Copperleaf+Salon/@51.2362,-0.5704,15z/data=!3m1!4b1!4m6!3m5!1s0x4875d0a2b1c3d4e5:0x3e8f1a2b4c5d6e7f';
+  const PLACE = 'https://www.google.com/maps/place/Sudip+Studio/@51.5362,-0.1004,15z/data=!3m1!4b1!4m6!3m5!1s0x4875d0a2b1c3d4e5:0x3e8f1a2b4c5d6e7f';
   const site = await context.newPage();
   await site.setViewportSize({ width: W, height: H });
   await site.route('https://www.google.com/**', (route) =>
@@ -183,7 +183,7 @@ test('5 · capture popup on Google Maps', async ({ context, extensionId }) => {
   );
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
   await expect(popup.getByText(/\d+ found/)).toBeVisible();
-  await expect(popup.getByRole('textbox', { name: 'Business name' })).toHaveValue('Copperleaf Salon');
+  await expect(popup.getByRole('textbox', { name: 'Business name' })).toHaveValue('Sudip Studio');
   await popup.mouse.move(0, 0);
   const popupPng = await popup.screenshot();
 
