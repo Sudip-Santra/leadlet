@@ -1,6 +1,15 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
 
+/* Wordmark only ("Leadlet" next to the mark): Outfit SemiBold, bundled (OFL). UI text stays Inter. */
+@font-face {
+  font-family: 'Outfit';
+  src: url('../fonts/outfit-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
@@ -64,6 +73,7 @@
 
 @theme inline {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-brand: 'Outfit', var(--font-sans);
 
   --color-background: var(--background);
   --color-surface: var(--surface);

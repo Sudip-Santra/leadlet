@@ -26,11 +26,12 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
+/** Mark plus the "Leadlet" wordmark, set in Outfit (the brand face; UI text is Inter). */
 export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn('inline-flex items-center gap-2', className)}>
       <LogoMark />
-      <span className="text-[14px] font-semibold tracking-[-0.01em]">Leadlet</span>
+      <span className="font-brand text-[15.5px] leading-none font-semibold tracking-[-0.02em]">Leadlet</span>
     </span>
   );
 }

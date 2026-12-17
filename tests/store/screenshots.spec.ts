@@ -202,12 +202,13 @@ test('promo tile 440×280', async ({ context }) => {
   // Dark, so it stands out on the store's light pages; one headline and two tags, legible at half size.
   const capsules = `<rect x="88" y="67" width="110" height="34" rx="17" opacity=".45"/><rect x="57" y="111" width="140" height="34" rx="17"/><rect x="71" y="155" width="96" height="34" rx="17" opacity=".72"/>`;
   const inter = readFileSync(path.resolve('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')).toString('base64');
+  const outfit = readFileSync(path.resolve('assets/fonts/outfit-600.woff2')).toString('base64');
   const tag = (text: string) =>
     `<span style="font-size:12.5px;font-weight:600;color:#dbeafe;padding:6px 11px;border-radius:2px;background:rgba(59,130,246,.16);box-shadow:inset 0 0 0 1px rgba(96,165,250,.45)">${text}</span>`;
   const page = await context.newPage();
   await page.setViewportSize({ width: 440, height: 280 });
   await page.setContent(`
-    <style>@font-face{font-family:Inter;src:url(data:font/woff2;base64,${inter}) format('woff2');font-weight:100 900}</style>
+    <style>@font-face{font-family:Inter;src:url(data:font/woff2;base64,${inter}) format('woff2');font-weight:100 900}@font-face{font-family:Outfit;src:url(data:font/woff2;base64,${outfit}) format('woff2');font-weight:600}</style>
     <body style="margin:0;width:440px;height:280px;overflow:hidden;position:relative;font-family:Inter,sans-serif;color:#fff;background:#0b1220">
       <div style="position:absolute;width:380px;height:380px;right:-140px;top:-120px;background:radial-gradient(closest-side,rgba(37,99,235,.55),transparent)"></div>
       <div style="position:absolute;inset:0;padding:0 34px;display:flex;flex-direction:column;justify-content:center">
@@ -215,12 +216,12 @@ test('promo tile 440×280', async ({ context }) => {
           <div style="width:36px;height:36px;border-radius:2px;background:#2563eb;display:flex;align-items:center;justify-content:center">
             <svg width="22" height="19" viewBox="57 67 141 122" fill="#fff">${capsules}</svg>
           </div>
-          <span style="font-size:22px;font-weight:700;letter-spacing:-.01em">Leadlet</span>
+          <span style="font-family:Outfit,Inter,sans-serif;font-size:24px;font-weight:600;letter-spacing:-.02em">Leadlet</span>
         </div>
         <div style="margin-top:22px;font-size:29px;font-weight:750;line-height:1.1;letter-spacing:-.025em">Capture business leads<br><span style="color:#60a5fa">in one click.</span></div>
         <div style="margin-top:18px;display:flex;gap:8px">${tag('Websites')}${tag('Google Maps')}</div>
       </div>
     </body>`);
-  await page.waitForFunction(() => document.fonts.check('750 29px Inter'));
+  await page.waitForFunction(() => document.fonts.check('750 29px Inter') && document.fonts.check('600 24px Outfit'));
   await page.screenshot({ path: path.join(OUT, 'promo-small-440x280.png') });
 });
