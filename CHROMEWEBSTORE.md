@@ -67,27 +67,30 @@ Capture and manage business leads directly from websites.
 > rejected for exactly that (see Rejection History). Say "social media profiles" instead.
 
 ```
-Leadlet saves a business's public contact details from its website into a lead list that stays in your browser.
+Leadlet saves a business's public contact details into a lead list that stays in your browser. Capture them from the business's own website, or from its listing on Google Maps.
 
-Open a business website and click the Leadlet button. Leadlet finds the business name, phone numbers, email addresses and social media profiles shown on the page and puts them in a form for you to check. Edit anything, set a status, and save. If the page doesn't show everything, click "Scan contact pages" and Leadlet will also look at up to three pages of the same site, such as Contact and About.
+On a business website, click the Leadlet button. Leadlet finds the business name, phone numbers, email addresses and social media profiles shown on the page and puts them in a form for you to check. Edit anything, set a status, and save. If the page doesn't show everything, click "Scan contact pages" and Leadlet will also look at up to three pages of the same site, such as Contact and About.
+
+New in 1.1: on Google Maps, open a business and click the Leadlet button. Leadlet fills in its name, phone number, website, map link and any profile links shown on the listing, and suggests an industry from the business's category. It captures one business at a time: the one you have open. If none is open, Leadlet shows you how to get started.
 
 Features
 • Finds phone numbers, email addresses and links to the business's social media profiles
-• Suggests the business's industry, and leaves it blank when unsure
+• Captures the business you have open on Google Maps, including businesses without a website
+• Suggests the business's industry, and lets you change it
 • Never invents details: anything it can't find stays empty for you to fill in
-• Recognises sites you've already saved, and on a rescan lets you pick which new details to add
+• Recognises businesses you've already saved, and on a rescan lets you pick which new details to add
 • A dashboard to search, filter, sort and edit your leads, with six statuses from New to Converted
 • Export to CSV for spreadsheets, and back up or restore your whole list as a JSON file
 • Light and dark mode, and an accent colour you choose
 
 How to use it
-1. Open a business's website.
+1. Open a business's website, or open a business on Google Maps.
 2. Click the Leadlet button in the toolbar.
 3. Check the details, change anything that's wrong, and click "Add to Leads".
 4. Open the dashboard from the popup to manage, export or back up your leads.
 
 Privacy
-Leadlet has no account, no servers and no analytics. Your leads are stored only in your browser and are never sent to the developer or anyone else. Leadlet reads a page only when you click its button, and only the website you're on.
+Leadlet has no account, no servers and no analytics. Your leads are stored only in your browser and are never sent to the developer or anyone else. Leadlet reads a page only when you click its button, and only the tab you're on. On Google Maps it reads only the business you have open, and never clicks, scrolls or collects the results list.
 
 Learn more: https://leadlet.cloud
 Privacy policy: https://leadlet.cloud/privacy
@@ -108,6 +111,7 @@ English
 | Screenshot 2 | 1280×800 | ✅ Ready | `store-assets/screenshot-2-dashboard.png` |
 | Screenshot 3 | 1280×800 | ✅ Ready | `store-assets/screenshot-3-edit-dark.png` |
 | Screenshot 4 | 1280×800 | ✅ Ready | `store-assets/screenshot-4-settings.png` |
+| Screenshot 5 | 1280×800 | ✅ Ready | `store-assets/screenshot-5-google-maps.png` |
 | Small promo tile | 440×280 | ✅ Ready | `store-assets/promo-small-440x280.png` |
 | Marquee promo tile | 1400×560 | Optional, not made | - |
 | Global promo video | YouTube link | Optional, none | - |
@@ -119,6 +123,7 @@ Upload the screenshots in the order above.
 2. The dashboard with a page of leads, statuses visible, light mode.
 3. Dark mode, editing a lead in the side sheet.
 4. Settings: storage, export, backup, restore and clear all.
+5. The popup on Google Maps, filled in from the business open in the details panel (a drawn map page with no Google branding, `store-assets/demo-maps.html`; added in 1.1.0).
 
 All are rendered from the production build by `pnpm build && pnpm store:screenshots`
 (`tests/store/screenshots.spec.ts`). Re-run it whenever the UI changes. Every business is made up
@@ -143,7 +148,7 @@ shows it.
 ### Single purpose
 
 ```
-Save the public contact details of the business website you are viewing into a local lead list that you can manage and export.
+Save the public contact details of the business you are viewing, on its website or its Google Maps listing, into a local lead list that you can manage and export.
 ```
 
 ### Permission justification
