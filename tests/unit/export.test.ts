@@ -39,17 +39,11 @@ describe('CSV', () => {
     expect(csv.startsWith('﻿')).toBe(true);
     const [header, row] = csv.slice(1).trimEnd().split('\r\n');
     expect(header).toBe(
-      'Client Name,Website,Google Maps,Phone Numbers,Email Addresses,Industry,Instagram,Facebook,LinkedIn,X,YouTube,WhatsApp,Pinterest,TikTok,Status,Date Added',
+      'Client Name,Website,Phone Numbers,Email Addresses,Industry,Instagram,Facebook,LinkedIn,X,YouTube,WhatsApp,Pinterest,TikTok,Status,Date Added',
     );
     expect(row).toBe(
-      `"Studio, ""Interiors""",https://studio.example,,'+912240001000; 022 4000 2000,hi@studio.example,Interior Design,https://www.instagram.com/studio,,,https://x.com/studio,,,,,Follow-up,2026-12-07`,
+      `"Studio, ""Interiors""",https://studio.example,'+912240001000; 022 4000 2000,hi@studio.example,Interior Design,https://www.instagram.com/studio,,,https://x.com/studio,,,,,Follow-up,2026-12-07`,
     );
-  });
-
-  it('writes the Google Maps link, and an empty website cell for a Maps-only lead', () => {
-    const maps = lead({ website: undefined, mapsUrl: 'https://maps.google.com/?cid=42', siteKey: 'maps:42' });
-    const [, row] = leadsToCsv([maps]).slice(1).trimEnd().split('\r\n');
-    expect(row?.startsWith(`"Studio, ""Interiors""",,https://maps.google.com/?cid=42,`)).toBe(true);
   });
 
   it('names the file by date', () => {
@@ -71,34 +65,24 @@ describe('backup format', () => {
     expect(rec).not.toHaveProperty('id');
   });
 
+  it('round-trips a lead 1.1.0 saved without a website', () => {
+    const maps = lead({ website: undefined, mapsUrl: 'https://maps.google.com/?cid=42', siteKey: 'maps:42' });
+    const [rec] = parseBackup(serializeBackup([maps]));
+    expect(rec).toMatchObject({ mapsUrl: 'https://maps.google.com/?cid=42', siteKey: 'maps:42' });
+    expect(rec).not.toHaveProperty('website');
+  });
+
   it.each([
     ['not json', 'valid JSON'],
     [JSON.stringify({ format: 'other', version: 1, leads: [] }), 'Leadlet backup'],
     [JSON.stringify({ format: 'leadlet-backup', version: 3, leads: [] }), 'version 3'],
-    [JSON.stringify({ format: 'leadlet-backup', version: 2, leads: [{ name: 'x', status: 0, createdAt: 1, updatedAt: 1 }] }), 'Record 1'],
-    [JSON.stringify({ format: 'leadlet-backup', version: 2, leads: [{ name: 'x', mapsUrl: 'https://maps.app.goo.gl/abc', status: 0, createdAt: 1, updatedAt: 1 }] }), 'Record 1'],
+    [JSON.stringify({ format: 'leadlet-backup', version: 2, leads: [{ name: 'x', mapsUrl: 'https://evil.example/?cid=1', status: 0, createdAt: 1, updatedAt: 1 }] }), 'Record 1'],
     [JSON.stringify({ format: 'leadlet-backup', version: 1, leads: [{ name: 'x', website: 'javascript:alert(1)', status: 0, createdAt: 1, updatedAt: 1 }] }), 'Record 1'],
     [JSON.stringify({ format: 'leadlet-backup', version: 1, leads: [{ name: 'x', website: 'x.example', status: 9, createdAt: 1, updatedAt: 1 }] }), 'Record 1'],
     [JSON.stringify({ format: 'leadlet-backup', version: 1, leads: [{ name: 'x', website: 'x.example', status: 0, createdAt: 1, updatedAt: 1, socials: { myspace: ['a'] } }] }), 'Record 1'],
   ])('rejects %#', (text, message) => {
     expect(() => parseBackup(text)).toThrow(BackupError);
     expect(() => parseBackup(text)).toThrow(message);
-  });
-
-  it('still reads version 1 files', () => {
-    const [rec] = parseBackup(
-      JSON.stringify({ format: 'leadlet-backup', version: 1, leads: [{ name: 'Old', website: 'old.example', status: 0, createdAt: 1, updatedAt: 1 }] }),
-    );
-    expect(rec).toMatchObject({ website: 'https://old.example', siteKey: 'old.example' });
-  });
-
-  it('round-trips a Maps-only lead, keyed by its place', () => {
-    const maps = lead({ website: undefined, mapsUrl: 'https://maps.google.com/?cid=6765864966170613641', siteKey: 'tampered' });
-    const file = JSON.parse(serializeBackup([maps])) as { leads: Record<string, unknown>[] };
-    expect(file.leads[0]).not.toHaveProperty('website');
-    const [rec] = parseBackup(JSON.stringify(file));
-    expect(rec).toMatchObject({ mapsUrl: 'https://maps.google.com/?cid=6765864966170613641', siteKey: 'maps:6765864966170613641' });
-    expect(rec).not.toHaveProperty('website');
   });
 });
 

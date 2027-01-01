@@ -28,7 +28,7 @@ test('exports CSV for all leads and for the filtered view', async ({ dashboard }
   const csv = await readFile(all.path, 'utf8');
   expect(csv.charCodeAt(0)).toBe(0xfeff);
   const lines = csv.slice(1).trimEnd().split('\r\n');
-  expect(lines[0]).toMatch(/^Client Name,Website,Google Maps,Phone Numbers,Email Addresses,Industry,Instagram/);
+  expect(lines[0]).toMatch(/^Client Name,Website,Phone Numbers,Email Addresses,Industry,Instagram/);
   expect(lines).toHaveLength(3);
   expect(csv).toContain("'=Evil Corp");
   expect(csv).toContain("'+44 20 7946 0018"); // typed phones are stored as written, still neutralized

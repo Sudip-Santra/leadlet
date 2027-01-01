@@ -24,8 +24,6 @@ import { INDUSTRY_OPTIONS, STATUS_OPTIONS, type StatusValue } from './options';
 export interface LeadDraft {
   name: string;
   website: string;
-  /** Google Maps place link; empty for most website captures. */
-  mapsUrl: string;
   phones: string[];
   emails: string[];
   /** Social profile URLs; grouped by platform (lib/socials.ts) when saved. */
@@ -35,7 +33,7 @@ export interface LeadDraft {
 }
 
 export function emptyDraft(website = ''): LeadDraft {
-  return { name: '', website, mapsUrl: '', phones: [], emails: [], socials: [], industry: '', status: `${LeadStatus.NEW}` };
+  return { name: '', website, phones: [], emails: [], socials: [], industry: '', status: `${LeadStatus.NEW}` };
 }
 
 /** Form state -> repository input. The repository trims, normalizes and validates. */
@@ -43,7 +41,6 @@ export function draftToInput(d: LeadDraft): LeadInput {
   return {
     name: d.name,
     website: d.website,
-    mapsUrl: d.mapsUrl,
     phones: d.phones,
     emails: d.emails,
     socials: d.socials,
@@ -57,7 +54,6 @@ export function leadToDraft(lead: Lead): LeadDraft {
   return {
     name: lead.name,
     website: lead.website ?? '',
-    mapsUrl: lead.mapsUrl ?? '',
     phones: lead.phones ?? [],
     emails: lead.emails ?? [],
     socials: SOCIAL_PLATFORMS.flatMap((p) => lead.socials?.[p] ?? []),
@@ -71,13 +67,12 @@ export type DraftIssues = Partial<Record<LeadField, string>>;
 const isUnsupportedSocial = (v: string) => detectSocialPlatform(v) === null;
 
 /**
- * A name plus a website or a Google Maps link are required (PROJECT.md §11.1); typed social links
- * must be recognised.
+ * Name and website are the only required fields (PROJECT.md §11.1); typed social links must be recognised.
+ * `websiteOptional` is for editing a lead 1.1.0 saved without a website.
  */
-export function canSaveDraft(d: LeadDraft): boolean {
+export function canSaveDraft(d: LeadDraft, websiteOptional = false): boolean {
   const socialsOk = d.socials.every((v) => !v.trim() || !isUnsupportedSocial(v));
-  const located = d.website.trim().length > 0 || d.mapsUrl.trim().length > 0;
-  return d.name.trim().length > 0 && located && socialsOk;
+  return d.name.trim().length > 0 && (websiteOptional || d.website.trim().length > 0) && socialsOk;
 }
 
 /** Lead fields shared by the capture popup and the dashboard's add/edit sheet. */
@@ -87,7 +82,6 @@ export function LeadFormFields({
   emptyPlaceholder = '',
   issues = {},
   evidence,
-  showMapsField = false,
 }: {
   draft: LeadDraft;
   onChange: (next: LeadDraft) => void;
@@ -97,8 +91,6 @@ export function LeadFormFields({
   emptyPlaceholder?: string;
   /** Scan candidates (capture popup only): confidence tags and "Also found" alternatives. */
   evidence?: ScanEvidence;
-  /** Always show the Google Maps link field; otherwise it shows only when the draft has one. */
-  showMapsField?: boolean;
 }) {
   const id = useId();
   const set = <K extends keyof LeadDraft>(key: K, value: LeadDraft[K]) => onChange({ ...draft, [key]: value });
@@ -150,17 +142,6 @@ export function LeadFormFields({
           onChange={(e) => set('website', e.target.value)}
         />
       </Field>
-      {showMapsField || draft.mapsUrl ? (
-        <Field label="Google Maps link" htmlFor={`${id}-maps`} error={issues.mapsUrl}>
-          <Input
-            id={`${id}-maps`}
-            type="url"
-            value={draft.mapsUrl}
-            placeholder="https://www.google.com/maps/place/…"
-            onChange={(e) => set('mapsUrl', e.target.value)}
-          />
-        </Field>
-      ) : null}
       <MultiValueInput
         label="Phone"
         error={issues.phones}

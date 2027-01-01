@@ -18,6 +18,7 @@ export function LeadSheet({
   lead?: Lead;
 }) {
   const editing = lead !== undefined;
+  const websiteOptional = lead?.mapsUrl !== undefined;
   const [draft, setDraft] = useState<LeadDraft>(() => emptyDraft());
   const [issues, setIssues] = useState<DraftIssues>({});
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +57,7 @@ export function LeadSheet({
       open={open}
       onOpenChange={onOpenChange}
       title={editing ? 'Edit lead' : 'Add lead'}
-      description={editing ? undefined : 'Enter the business details. A name and a website or Google Maps link are required.'}
+      description={editing ? undefined : 'Enter the business details. Only name and website are required.'}
       footer={
         <>
           {error ? (
@@ -67,7 +68,7 @@ export function LeadSheet({
           <SheetClose asChild>
             <Button variant="ghost">Cancel</Button>
           </SheetClose>
-          <Button disabled={!canSaveDraft(draft) || saving} onClick={() => void save()}>
+          <Button disabled={!canSaveDraft(draft, websiteOptional) || saving} onClick={() => void save()}>
             {editing ? <Check /> : <Plus />}
             {editing ? 'Save changes' : 'Save lead'}
           </Button>
@@ -77,10 +78,10 @@ export function LeadSheet({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (canSaveDraft(draft) && !saving) void save();
+          if (canSaveDraft(draft, websiteOptional) && !saving) void save();
         }}
       >
-        <LeadFormFields draft={draft} onChange={setDraft} issues={issues} showMapsField />
+        <LeadFormFields draft={draft} onChange={setDraft} issues={issues} />
         <button type="submit" hidden />
       </form>
     </Sheet>

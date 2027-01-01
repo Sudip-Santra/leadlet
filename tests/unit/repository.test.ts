@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LeadStatus } from '@/constants/statuses';
 import {
@@ -8,7 +9,6 @@ import {
   LeadValidationError,
   type LeadRepository,
 } from '@/features/leads/repository';
-import Dexie from 'dexie';
 import { LeadletDB } from '@/lib/db';
 
 let db: LeadletDB;
@@ -225,76 +225,42 @@ describe('list', () => {
   });
 });
 
-describe('Google Maps leads', () => {
-  const place = 'https://www.google.com/maps/place/Ace/data=!4m7!3m6!1s0x3bc2c18b0e486507:0x2a!8m2';
+describe('data from earlier versions', () => {
+  const stores = { leads: '++id, &siteKey, nameLower, createdAt, updatedAt, [status+createdAt], [industry+createdAt]' };
+  const mapsLead = { name: 'Ace', nameLower: 'ace', mapsUrl: 'https://maps.google.com/?cid=42', siteKey: 'maps:42', status: 0, createdAt: 2, updatedAt: 2 };
+  const siteLead = { name: 'Old', nameLower: 'old', website: 'https://old.example', siteKey: 'old.example', status: 0, createdAt: 1, updatedAt: 1 };
 
-  it('saves a lead with only a Maps link, keyed by the place', async () => {
-    const lead = await repo.create({ name: 'Ace Interiors', mapsUrl: place, phones: ['098908 20108'] });
-    expect(lead).toMatchObject({ mapsUrl: 'https://maps.google.com/?cid=42', siteKey: 'maps:42', phones: ['098908 20108'] });
-    expect(lead).not.toHaveProperty('website');
-    await expect(repo.create({ name: 'Copy', mapsUrl: 'https://maps.google.com/?cid=42' })).rejects.toBeInstanceOf(DuplicateLeadError);
-  });
-
-  it('lets the website decide identity when there is one', async () => {
-    await repo.create({ name: 'From the site', website: 'https://acme.example' });
-    const err = await repo.create({ name: 'From Maps', website: 'http://www.acme.example', mapsUrl: place }).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(DuplicateLeadError);
-  });
-
-  it('needs a website or a Maps link, and rejects unusable Maps links', async () => {
-    const none = await repo.create({ name: 'Nowhere' }).catch((e: unknown) => e);
-    expect((none as LeadValidationError).issues).toHaveProperty('website');
-    const short = await repo.create({ name: 'Short', mapsUrl: 'https://maps.app.goo.gl/x' }).catch((e: unknown) => e);
-    expect((short as LeadValidationError).issues).toHaveProperty('mapsUrl');
-    expect(await repo.count()).toBe(0);
-  });
-
-  it('re-keys a Maps-only lead when a website is added, and back', async () => {
-    const lead = await repo.create({ name: 'Ace', mapsUrl: place });
-    const withSite = await repo.update(lead.id!, { name: 'Ace', mapsUrl: place, website: 'ace.example' });
-    expect(withSite.siteKey).toBe('ace.example');
-    const mapsOnly = await repo.update(lead.id!, { name: 'Ace', mapsUrl: place, website: '' });
-    expect(mapsOnly).toMatchObject({ siteKey: 'maps:42' });
-    expect(mapsOnly).not.toHaveProperty('website');
-  });
-
-  it('looks up many places at once, in order', async () => {
-    const a = await repo.create({ name: 'A', mapsUrl: 'https://maps.google.com/?cid=1' });
-    const b = await repo.create({ name: 'B', website: 'b.example' });
-    const found = await repo.findByIdentities([
-      { mapsUrl: 'https://maps.google.com/?cid=1' },
-      { mapsUrl: 'https://maps.google.com/?cid=2' },
-      { website: 'https://www.b.example', mapsUrl: 'https://maps.google.com/?cid=3' },
-      {},
-    ]);
-    expect(found.map((l) => l?.id)).toEqual([a.id, undefined, b.id, undefined]);
-  });
-
-  it('finds Maps-only leads in search by name, without a website to match', async () => {
-    await repo.create({ name: 'Ace Interiors', mapsUrl: place });
-    const page = await repo.list({ search: 'ace', sort: 'newest', offset: 0, limit: 25 });
-    expect(page.total).toBe(1);
-  });
-});
-
-describe('migration v1 -> v2', () => {
-  it('opens a v1 database and keeps its records valid', async () => {
+  async function openWith(version: number, rows: object[]) {
     const name = `migrate-${++n}`;
-    const v1 = new Dexie(name);
-    v1.version(1).stores({ leads: '++id, &siteKey, nameLower, createdAt, updatedAt, [status+createdAt], [industry+createdAt]' });
-    await v1.table('leads').add({ name: 'Old', nameLower: 'old', website: 'https://old.example', siteKey: 'old.example', status: 0, createdAt: 1, updatedAt: 1 });
-    v1.close();
+    const old = new Dexie(name);
+    old.version(version).stores(stores);
+    await old.table('leads').bulkAdd(rows);
+    old.close();
+    const next = new LeadletDB(name);
+    await next.open();
+    return { next, leads: createLeadRepository(next) };
+  }
 
-    const v2 = new LeadletDB(name);
-    await v2.open();
-    expect(v2.verno).toBe(2);
-    const migrated = createLeadRepository(v2);
-    const [old] = await migrated.findByIdentities([{ website: 'old.example' }]);
-    expect(old).toMatchObject({ name: 'Old', website: 'https://old.example' });
-    // Still writable under the v2 rules, and a Maps-only lead can join it.
-    await migrated.update(old!.id!, { name: 'Old Co', website: 'https://old.example' });
-    await migrated.create({ name: 'New', mapsUrl: 'https://maps.google.com/?cid=9' });
-    expect(await migrated.count()).toBe(2);
-    await v2.delete();
+  it('upgrades a 1.0.0 database (v1)', async () => {
+    const { next, leads } = await openWith(1, [siteLead]);
+    expect(next.verno).toBe(2);
+    expect(await leads.findByWebsite('old.example')).toMatchObject(siteLead);
+    await next.delete();
+  });
+
+  it('keeps a lead 1.1.0 saved without a website searchable and editable', async () => {
+    const { next, leads } = await openWith(2, [siteLead, mapsLead]);
+    const search = (q: string) => leads.list({ search: q, sort: 'newest', offset: 0, limit: 25 });
+    expect((await search('old')).total).toBe(1);
+    const [ace] = (await search('ace')).rows;
+    const edited = await leads.update(ace!.id!, { name: 'Ace Ltd', website: '' });
+    expect(edited).toMatchObject({ name: 'Ace Ltd', mapsUrl: mapsLead.mapsUrl, siteKey: 'maps:42' });
+    const withSite = await leads.update(ace!.id!, { name: 'Ace Ltd', website: 'ace.example' });
+    expect(withSite).toMatchObject({ website: 'https://ace.example', mapsUrl: mapsLead.mapsUrl, siteKey: 'ace.example' });
+    await next.delete();
+  });
+
+  it('still requires a website for a new lead', async () => {
+    await expect(repo.create({ name: 'No site', website: '' })).rejects.toBeInstanceOf(LeadValidationError);
   });
 });

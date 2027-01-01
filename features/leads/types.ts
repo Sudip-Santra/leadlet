@@ -10,11 +10,11 @@ export interface Lead {
   name: string;
   /** Derived by the repository: name.trim().toLocaleLowerCase(). */
   nameLower: string;
-  /** Normalized origin, e.g. "https://www.acme.com". A lead has a website, a mapsUrl, or both. */
+  /** Normalized origin, e.g. "https://www.acme.com". Missing only on leads that 1.1.0 saved by their mapsUrl. */
   website?: string;
-  /** Canonical Google Maps place link, e.g. "https://maps.google.com/?cid=123". */
+  /** Place link saved by version 1.1.0. Kept with the lead, never captured or edited. */
   mapsUrl?: string;
-  /** Derived by the repository: duplicate key, e.g. "acme.com", or "maps:123" without a website. */
+  /** Derived by the repository: duplicate key, e.g. "acme.com", or "maps:42" without a website. */
   siteKey: string;
   phones?: string[];
   emails?: string[];
@@ -28,8 +28,8 @@ export interface Lead {
 /** What callers (popup, sheet, import) hand to the repository. Raw values; the repository normalizes. */
 export interface LeadInput {
   name: string;
-  website?: string;
-  /** A Google Maps place link in any form normalizeMapsUrl accepts. */
+  website: string;
+  /** Only from an existing lead or a backup (see Lead.mapsUrl); lets the website stay empty. */
   mapsUrl?: string;
   phones?: readonly string[];
   emails?: readonly string[];

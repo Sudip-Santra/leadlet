@@ -32,7 +32,7 @@
 </p>
 
 <p align="center">
-  <img src="store-assets/screenshot-3-overview.png" alt="Leadlet - Your leads, one click away. The popup capturing a business from its website and from Google Maps" width="100%">
+  <img src="docs/images/banner.png" alt="Leadlet - Your leads, one click away" width="100%">
 </p>
 
 ---
@@ -74,15 +74,15 @@ Click Leadlet on a business website. Everything it found appears in a form you c
 
 <img src="store-assets/screenshot-1-capture.png" alt="The Leadlet popup open on a business website, showing the name, phones, emails and social profiles it found" width="100%">
 
-### Google Maps
-Open a business on Google Maps and click Leadlet. The business you have open fills the same form, even when it has no website.
-
-<img src="store-assets/screenshot-5-google-maps.png" alt="The Leadlet popup on Google Maps, filled in from the business open in the details panel: name, phone, website, Maps link and industry" width="100%">
-
 ### Dashboard
 Every saved lead in one table: search, filter by status or industry, and change a status right in the row.
 
 <img src="store-assets/screenshot-2-dashboard.png" alt="The Leadlet dashboard: a table of saved leads with phone, email, social profiles, industry, status and date added" width="100%">
+
+### Edit a lead, in light or dark
+Leads open in a side panel. The accent colour is yours to pick, and dark mode follows your system or your choice.
+
+<img src="store-assets/screenshot-3-edit-dark.png" alt="Editing a lead in a side panel, in dark mode" width="100%">
 
 ### Export and backup
 Download a CSV for Excel, Google Sheets or your CRM, or a full JSON backup you can restore later.
@@ -219,7 +219,8 @@ leadlet/
 │   └── fixtures/                 local HTML pages the extractors are tested on
 ├── docs/
 │   ├── privacy-policy.md
-│   └── performance.md            measured numbers and what they changed
+│   ├── performance.md            measured numbers and what they changed
+│   └── images/banner.png         README banner
 ├── PROJECT.md                    full product specification
 ├── CLAUDE.md                     engineering rules
 ├── CHROMEWEBSTORE.md             store listing text, permission justifications, version history
@@ -303,7 +304,7 @@ Clicking Leadlet again on a site you already saved shows that lead. **Rescan** c
 
 ### Pages that can't be scanned
 
-`chrome://` pages, the Chrome Web Store, local files and other non-web pages. Leadlet says so and links to the dashboard.
+`chrome://` pages, Google Search, Google Maps, the Chrome Web Store, local files and other non-web pages. Leadlet says so and links to the dashboard.
 
 ### Manage leads
 
@@ -366,7 +367,7 @@ Columns: Client Name, Website, Phone Numbers, Email Addresses, Industry, Instagr
 ### JSON backup and restore
 
 ```json
-{"format":"leadlet-backup","version":1,"exportedAt":1796601600000,"leads":[]}
+{"format":"leadlet-backup","version":2,"exportedAt":1796601600000,"leads":[]}
 ```
 
 Restore rejects files over 25 MB and unknown versions, checks every record, recalculates `siteKey` and `nameLower`, and writes everything in **one transaction**: if anything fails, nothing changes. Three modes: **skip existing** (default), **replace if newer** (by `updatedAt`), or **replace everything** (after a warning).

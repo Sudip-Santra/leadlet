@@ -9,14 +9,14 @@ import { SOCIAL_PLATFORMS } from '@/lib/socials';
 /**
  * JSON backup format (PROJECT.md §12):
  *   {"format":"leadlet-backup","version":2,"exportedAt":…,"leads":[…]}
- * Version 2 made `website` optional and added `mapsUrl`; version 1 files are still accepted.
+ * Version 2 came with 1.1.0: `website` may be missing when the lead has a `mapsUrl`. Version 1 is still read.
  * On restore nothing in the file is trusted: every record is re-validated and its derived fields
  * (siteKey, nameLower) are recomputed. IDs are reassigned locally.
  */
 
 export const BACKUP_FORMAT = 'leadlet-backup';
 export const BACKUP_VERSION = 2;
-const READABLE_VERSIONS: readonly number[] = [1, 2];
+const READABLE_VERSIONS: readonly number[] = [1, BACKUP_VERSION];
 export const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
 
 /** What goes into the file: stored fields minus local ids and derived keys. */
@@ -125,7 +125,7 @@ export function parseBackup(text: string): RestoreRecord[] {
     try {
       const fields = normalizeLeadInput({
         name: r.name,
-        website: r.website,
+        website: r.website ?? '',
         mapsUrl: r.mapsUrl,
         phones: r.phones,
         emails: r.emails,

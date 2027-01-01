@@ -32,3 +32,26 @@ test('makes no network requests outside the extension while idle', async ({ cont
   await page.waitForTimeout(500);
   expect(external).toEqual([]);
 });
+
+for (const url of ['https://www.google.com/maps/place/Acme', 'https://www.google.com/search?q=business+near+me', 'https://acme.example/']) {
+  const google = url.includes('google');
+  test(`popup ${google ? 'never reads' : 'reads'} ${url}`, async ({ context, extensionId }) => {
+    const popup = await context.newPage();
+    await popup.addInitScript((tabUrl) => {
+      const w = globalThis as unknown as { injected: number; chrome: { tabs: { query: unknown }; scripting: { executeScript: unknown } } };
+      w.injected = 0;
+      w.chrome.tabs.query = () => Promise.resolve([{ id: 1, url: tabUrl }]);
+      w.chrome.scripting.executeScript = () => {
+        w.injected += 1;
+        return Promise.resolve([]);
+      };
+    }, url);
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    const blocked = popup.getByText('This page can’t be captured');
+    if (google) await expect(blocked).toBeVisible();
+    else await expect(popup.getByRole('textbox', { name: 'Business name' })).toBeVisible();
+    const injected = await popup.evaluate(() => (globalThis as unknown as { injected: number }).injected);
+    if (google) expect(injected).toBe(0);
+    else expect(injected).toBeGreaterThan(0);
+  });
+}

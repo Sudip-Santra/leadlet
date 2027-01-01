@@ -18,13 +18,11 @@ import { DuplicateLeadError, leadRepository, LeadValidationError } from '@/featu
 import type { Lead } from '@/features/leads/types';
 import { earlyTab } from './early';
 import { ExistingLead } from './ExistingLead';
-import { MapsCapture } from './MapsCapture';
 import { CaptureShell, openDashboard, PopupFrame, ScanningBadge, ScanningBody, SiteStrip } from './Shell';
 
 type TabInfo =
   | { kind: 'loading' }
   | { kind: 'supported'; tabId: number; host: string; origin: string; session: ScanSession }
-  | { kind: 'maps'; tabId: number; started: Promise<unknown> }
   | { kind: 'unsupported' };
 
 function useActiveTab(): TabInfo {
@@ -32,7 +30,7 @@ function useActiveTab(): TabInfo {
   useEffect(() => {
     // The tab lookup and the quick scan started in early.ts while this chunk was loading.
     void earlyTab.then((tab) => {
-      if (tab.kind === 'unsupported' || tab.kind === 'maps') return setInfo(tab);
+      if (tab.kind === 'unsupported') return setInfo(tab);
       const session = new ScanSession(tab.tabId, tab.origin, tab.started);
       void session.firstScan();
       setInfo({ kind: 'supported', tabId: tab.tabId, host: tab.host, origin: tab.origin, session });
@@ -46,15 +44,7 @@ export function App() {
 
   return (
     <PopupFrame compact={tab.kind === 'unsupported'}>
-      {tab.kind === 'unsupported' ? (
-        <UnsupportedPage />
-      ) : tab.kind === 'maps' ? (
-        <MapsCapture tabId={tab.tabId} started={tab.started} />
-      ) : tab.kind === 'supported' ? (
-        <Capture tab={tab} />
-      ) : (
-        <CaptureShell />
-      )}
+      {tab.kind === 'unsupported' ? <UnsupportedPage /> : tab.kind === 'supported' ? <Capture tab={tab} /> : <CaptureShell />}
     </PopupFrame>
   );
 }
@@ -68,7 +58,7 @@ function UnsupportedPage() {
       <div className="space-y-1">
         <p className="font-medium">This page can’t be captured</p>
         <p className="text-xs text-muted-foreground">
-          Leadlet works on regular websites. Browser pages and the Chrome Web Store are off-limits.
+          Leadlet works on business websites. Browser pages, Google Search, Google Maps and the Chrome Web Store are off-limits.
         </p>
       </div>
       <Button variant="outline" size="sm" onClick={() => openDashboard()}>

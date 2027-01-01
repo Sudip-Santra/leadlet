@@ -6,7 +6,7 @@ import { INDUSTRIES } from '@/constants/industries';
 import { useLead } from '@/features/leads/hooks';
 import type { Lead } from '@/features/leads/types';
 import { SOCIAL_LABELS, SOCIAL_PLATFORMS } from '@/lib/socials';
-import { isSafeHttpUrl, leadHost, telHref } from '@/lib/urls';
+import { displayHost, isSafeHttpUrl, telHref } from '@/lib/urls';
 import { cn } from '@/lib/utils';
 import { StatusBadge } from './status-badge';
 
@@ -48,7 +48,7 @@ export function LeadViewSheet({
       open={open}
       onOpenChange={onOpenChange}
       title={lead?.name ?? 'Lead'}
-      description={lead ? leadHost(lead) : undefined}
+      description={lead?.website ? displayHost(lead.website) : undefined}
       footer={
         lead && !gone ? (
           <>
@@ -72,11 +72,11 @@ export function LeadViewSheet({
             <StatusBadge status={lead.status} />
           </Row>
           <Row label="Website">
-            {lead.website ? <SafeLink href={lead.website}>{lead.website}</SafeLink> : <Muted />}
+            {lead.website ? <SafeLink href={lead.website}>{lead.website}</SafeLink> : <span className="text-muted-foreground">-</span>}
           </Row>
           {lead.mapsUrl ? (
-            <Row label="Google Maps">
-              <SafeLink href={lead.mapsUrl}>Open listing</SafeLink>
+            <Row label="Map link">
+              <SafeLink href={lead.mapsUrl}>Open map</SafeLink>
             </Row>
           ) : null}
           <Row label={lead.phones && lead.phones.length > 1 ? 'Phones' : 'Phone'}>
